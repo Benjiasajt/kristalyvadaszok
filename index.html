@@ -200,6 +200,7 @@ h1,h2,h3,.game-font{font-family:var(--font-hand);letter-spacing:.2px;}
     </div>
   </div>
 </div>
+<script>
 "use strict";
 const WORLD_WIDTH=2400,WORLD_HEIGHT=1600,MAX_PLAYERS=4,CRYSTAL_COUNT=26,MAX_WAVE=10;
 const SERVER_URL=(()=>{const q=new URLSearchParams(location.search).get('server');if(q)return q;if(location.protocol.startsWith('http'))return (location.protocol==='https:'?'wss://':'ws://')+location.host;return '';})();
