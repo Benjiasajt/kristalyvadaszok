@@ -498,3 +498,135 @@ if(wt)wt.textContent='🌊 Hullám '+waveLevel+' / '+MAX_WAVE;if(et)et.textConte
 </script>
 </body>
 </html>
+/* ===== TÁMADÁS ===== */
+function spawnProjectilesFromAttack(ownerId,atk,isLocalOwner){
+const charId=atk.charId,x=atk.x,y=atk.y,angle=atk.angle;
+const ci=CHARACTERS.find(c=>c.id===charId)||CHARACTERS[0];
+const dm=atk.dmgMult||1,sm=atk.sizeMult||1,ev=atk.evoTier||0;
+const b=baseOf(charId);
+if(b==='knight'){
+const waves=ev>=2?[0,0.12]:[0];
+waves.forEach((off,idx)=>{projectiles.push({ownerId,isLocalOwner,type:'slash',x:x+Math.cos(angle)*(34+idx*14),y:y+Math.sin(angle)*(34+idx*14),vx:Math.cos(angle)*280,vy:Math.sin(angle)*280,angle,radius:Math.round((44+ev*8)*sm),dmg:Math.round(ci.dmg*dm*(1+ev*0.15)),life:0.25,color:ev>=2?'#fbbf24':'#38bdf8',hitEnemies:new Set()});});
+}else if(b==='mage'){
+const angles=ev>=3?[angle-0.16,angle,angle+0.16]:(ev>=1?[angle-0.08,angle+0.08]:[angle]);
+angles.forEach(a=>{projectiles.push({ownerId,isLocalOwner,type:'fireball',x:x+Math.cos(a)*28,y:y+Math.sin(a)*28,vx:Math.cos(a)*540,vy:Math.sin(a)*540,angle:a,radius:Math.round((16+ev*3)*sm),dmg:Math.round(ci.dmg*dm*(1+ev*0.12)),life:1.2,color:ev>=2?'#f59e0b':'#e879f9',hitEnemies:new Set()});});
+}else if(b==='archer'){
+const angles=ev>=2?[angle-0.1,angle,angle+0.1]:(ev>=1?[angle-0.05,angle+0.05]:[angle]);
+angles.forEach(a=>{projectiles.push({ownerId,isLocalOwner,type:'arrow',x:x+Math.cos(a)*28,y:y+Math.sin(a)*28,vx:Math.cos(a)*820,vy:Math.sin(a)*820,angle:a,radius:Math.round(10*sm),dmg:Math.round(ci.dmg*dm*(1+ev*0.12)),life:0.98,color:'#4ade80',hitEnemies:new Set()});});
+}else{
+const spreads=ev>=2?[-0.22,-0.07,0.07,0.22]:(ev>=1?[-0.16,0,0.16]:[-0.12,0.12]);
+spreads.forEach(sp=>{const a=angle+sp;projectiles.push({ownerId,isLocalOwner,type:'shuriken',x:x+Math.cos(a)*24,y:y+Math.sin(a)*24,vx:Math.cos(a)*670,vy:Math.sin(a)*670,angle:a,spin:0,radius:Math.round(11*sm),dmg:Math.round(ci.dmg*dm*(1+ev*0.12)),life:0.88,color:'#fb7185',hitEnemies:new Set()});});
+}
+}
+function triggerAttack(){
+if(!isPlaying||isLevelUpModalOpen||localPlayer.attackCooldown>0)return;
+const ci=CHARACTERS.find(c=>c.id===selectedCharId)||CHARACTERS[0];
+const p=classProgress[selectedCharId];
+localPlayer.attackCooldown=ci.cd/p.atkSpeedMult;
+if(mouseScreen.active&&!joyInput.active){
+const wx=camera.x-canvas.width/2+mouseScreen.x,wy=camera.y-canvas.height/2+mouseScreen.y;
+localPlayer.facing=Math.atan2(wy-localPlayer.y,wx-localPlayer.x);
+}
+const atk={charId:selectedCharId,x:localPlayer.x,y:localPlayer.y,angle:localPlayer.facing,dmgMult:p.dmgMult,sizeMult:p.projSizeMult,evoTier:getEvoTier(p.level)};
+spawnProjectilesFromAttack(myPeerId,atk,true);
+if(!isHost&&hostConn&&hostConn.open)hostConn.send({type:'player_attack',attack:atk});
+else if(isHost)Object.values(clientConns).forEach(c=>{if(c.open)c.send({type:'remote_attack',ownerId:myPeerId,attack:atk});});
+}
+function triggerDash(){
+if(!isPlaying||isLevelUpModalOpen||localPlayer.dashCooldown>0)return;
+const ci=CHARACTERS.find(c=>c.id===selectedCharId)||CHARACTERS[0];
+const p=classProgress[selectedCharId],ev=getEvoTier(p.level);
+if(mouseScreen.active&&!joyInput.active){
+const wx=camera.x-canvas.width/2+mouseScreen.x,wy=camera.y-canvas.height/2+mouseScreen.y;
+localPlayer.facing=Math.atan2(wy-localPlayer.y,wx-localPlayer.x);
+}
+localPlayer.dashCooldown=ci.abilityCd*p.abilityCdMult;
+const angle=localPlayer.facing;
+const abilDmg=Math.round((55+ev*25)*p.dmgMult*p.abilityDmgMult);
+const b=baseOf(selectedCharId);
+if(b==='knight'){
+localPlayer.isDashing=true;localPlayer.dashTimer=0.26;localPlayer.invulnTimer=Math.max(localPlayer.invulnTimer,0.7);
+spawnParticles(localPlayer.x,localPlayer.y,'#38bdf8',24);
+const n=8+ev*4;
+for(let i=0;i<n;i++){const a=Math.PI*2*i/n;projectiles.push({ownerId:myPeerId,isLocalOwner:true,type:'slash',x:localPlayer.x+Math.cos(a)*35,y:localPlayer.y+Math.sin(a)*35,vx:Math.cos(a)*320,vy:Math.sin(a)*320,angle:a,radius:36,dmg:abilDmg,life:0.32,color:'#fbbf24',hitEnemies:new Set()});}
+}else if(b==='mage'){
+spawnParticles(localPlayer.x,localPlayer.y,'#c084fc',20);
+const d=210+ev*35;
+localPlayer.x=Math.max(40,Math.min(WORLD_WIDTH-40,localPlayer.x+Math.cos(angle)*d));
+localPlayer.y=Math.max(40,Math.min(WORLD_HEIGHT-40,localPlayer.y+Math.sin(angle)*d));
+resolveRockCollisions(localPlayer,28);
+localPlayer.invulnTimer=Math.max(localPlayer.invulnTimer,0.6);
+spawnParticles(localPlayer.x,localPlayer.y,'#e879f9',28);
+const n=6+ev*2;
+for(let i=0;i<n;i++){const a=Math.PI*2*i/n;projectiles.push({ownerId:myPeerId,isLocalOwner:true,type:'fireball',x:localPlayer.x,y:localPlayer.y,vx:Math.cos(a)*440,vy:Math.sin(a)*440,angle:a,radius:18,dmg:abilDmg,life:0.75,color:'#38bdf8',hitEnemies:new Set()});}
+}else if(b==='archer'){
+localPlayer.x=Math.max(40,Math.min(WORLD_WIDTH-40,localPlayer.x-Math.cos(angle)*130));
+localPlayer.y=Math.max(40,Math.min(WORLD_HEIGHT-40,localPlayer.y-Math.sin(angle)*130));
+resolveRockCollisions(localPlayer,28);
+spawnParticles(localPlayer.x,localPlayer.y,'#4ade80',20);
+const n=5+ev*2;
+for(let i=0;i<n;i++){const sp=(i-(n-1)/2)*0.14;const a=angle+sp;projectiles.push({ownerId:myPeerId,isLocalOwner:true,type:'arrow',x:localPlayer.x+Math.cos(a)*24,y:localPlayer.y+Math.sin(a)*24,vx:Math.cos(a)*860,vy:Math.sin(a)*860,angle:a,radius:12,dmg:Math.round(abilDmg*0.75),life:1.0,color:'#4ade80',hitEnemies:new Set()});}
+}else{
+localPlayer.isDashing=true;localPlayer.dashTimer=0.24;localPlayer.invulnTimer=Math.max(localPlayer.invulnTimer,0.8);
+spawnParticles(localPlayer.x,localPlayer.y,'#fb7185',24);
+const n=8+ev*4;
+for(let i=0;i<n;i++){const a=Math.PI*2*i/n;projectiles.push({ownerId:myPeerId,isLocalOwner:true,type:'shuriken',x:localPlayer.x,y:localPlayer.y,vx:Math.cos(a)*720,vy:Math.sin(a)*720,angle:a,spin:0,radius:12,dmg:Math.round(abilDmg*0.7),life:0.85,color:'#fb7185',hitEnemies:new Set()});}
+}
+}
+function sendEmote(text){if(!isPlaying)return;localPlayer.emote=text;localPlayer.emoteUntil=Date.now()+2600;}
+
+/* ===== ELLENSÉGEK ===== */
+function applyDamageToEnemy(enemyId,dmg,attackerId){
+const idx=worldEnemies.findIndex(e=>e.id===enemyId);if(idx===-1)return;
+const en=worldEnemies[idx];en.hp-=dmg;
+spawnParticles(en.x,en.y,'#ef4444',6);
+if(en.hp<=0){
+spawnParticles(en.x,en.y,'#fbbf24',18);
+const xp=(20+en.level*12)*(en.isBoss?3:1);
+if(attackerId===myPeerId){spawnXpOrbs(en.x,en.y,xp,en.isBoss?6:3);localPlayer.score+=en.scoreValue;earnGems(en.scoreValue);}
+else{const c=clientConns[attackerId];if(c&&c.open)c.send({type:'kill_reward',x:en.x,y:en.y,xp,score:en.scoreValue,boss:en.isBoss});}
+worldEnemies.splice(idx,1);refreshAllUIs();
+}
+}
+const KIND_STATS={grunt:{hp:1,spd:1,r:1,dmg:1,sc:1},runner:{hp:0.55,spd:1.75,r:0.75,dmg:0.8,sc:0.8},tank:{hp:2.8,spd:0.55,r:1.4,dmg:1.5,sc:1.8},shooter:{hp:0.8,spd:0.85,r:0.95,dmg:0.7,sc:1.4},boss:{hp:6.5,spd:0.75,r:1.9,dmg:1.8,sc:4}};
+function pickKind(lvl){const r=Math.random();if(lvl>=4&&r<0.14)return 'tank';if(lvl>=2&&r<0.38)return 'shooter';if(lvl>=2&&r<0.62)return 'runner';return 'grunt';}
+function pushEnemy(kind,lvl,ex,ey){
+const K=KIND_STATS[kind],isBoss=kind==='boss';
+const nPl=Math.max(1,Object.keys(activePlayers).length);
+const maxHp=Math.round((45+lvl*28)*K.hp*(isBoss?1+0.6*(nPl-1):1));
+worldEnemies.push({id:'en_'+enemyIdCounter+++'_'+Date.now(),kind,level:lvl,isBoss,x:ex,y:ey,hp:maxHp,maxHp,speed:Math.min(300,(105+lvl*12)*K.spd),radius:Math.round((19+Math.min(8,lvl))*K.r),dmg:Math.round((8+lvl*2.5)*K.dmg),scoreValue:Math.round((15+lvl*10)*K.sc),cd:1.5+Math.random(),state:'chase',t:0,aim:0});
+}
+function spawnEdgeEnemy(lvl){
+const edge=Math.floor(Math.random()*4);let ex=40,ey=40;
+if(edge===0){ex=60+Math.random()*(WORLD_WIDTH-120);ey=30;}
+else if(edge===1){ex=WORLD_WIDTH-30;ey=60+Math.random()*(WORLD_HEIGHT-120);}
+else if(edge===2){ex=60+Math.random()*(WORLD_WIDTH-120);ey=WORLD_HEIGHT-30;}
+else{ex=30;ey=60+Math.random()*(WORLD_HEIGHT-120);}
+const isBoss=(lvl>=3&&enemiesSpawnedInWave===enemiesToSpawnInWave-1);
+pushEnemy(isBoss?'boss':pickKind(lvl),lvl,ex,ey);
+}
+function fireEnemyBullet(en,ang,spd,dmg,boss){enemyBullets.push({id:'b'+bulletIdCounter+++'_'+Math.random().toString(36).slice(2,5),x:en.x,y:en.y,vx:Math.cos(ang)*spd,vy:Math.sin(ang)*spd,r:boss?11:8,dmg,life:4,boss:!!boss});}
+function hurtLocalPlayer(dmg){
+localPlayer.hp=Math.max(0,localPlayer.hp-dmg);localPlayer.invulnTimer=0.5;
+spawnParticles(localPlayer.x,localPlayer.y,'#f97316',10);
+if(localPlayer.hp<=0){localPlayer.hp=localPlayer.maxHp;localPlayer.score=Math.max(0,Math.floor(localPlayer.score*0.7));localPlayer.x=Math.round(350+Math.random()*(WORLD_WIDTH-700));localPlayer.y=Math.round(350+Math.random()*(WORLD_HEIGHT-700));resolveRockCollisions(localPlayer,34);showToast('Legyőztek! Újraéledtél.','error');}
+}
+function updateEnemyBullets(dt){
+if(hitBulletIds.size>300)hitBulletIds.clear();
+for(let i=enemyBullets.length-1;i>=0;i--){const b=enemyBullets[i];b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;
+let dead=b.life<=0||b.x<0||b.y<0||b.x>WORLD_WIDTH||b.y>WORLD_HEIGHT||isPointInsideRock(b.x,b.y,b.r*0.5);
+if(!dead&&isPlaying&&!isLevelUpModalOpen&&localPlayer.invulnTimer<=0&&!localPlayer.isDashing&&Math.hypot(localPlayer.x-b.x,localPlayer.y-b.y)<22+b.r){hurtLocalPlayer(b.dmg);hitBulletIds.add(b.id);dead=true;}
+if(dead)enemyBullets.splice(i,1);}
+}
+function enemyAI(en,tgt,d,dt){
+if(!tgt||d<1)return;
+const ux=(tgt.x-en.x)/d,uy=(tgt.y-en.y)/d;
+en.aim=Math.round(Math.atan2(uy,ux)*100)/100;en.cd-=dt;
+const mv=k=>{en.x+=ux*en.speed*k*dt;en.y+=uy*en.speed*k*dt;};
+if(en.isBoss){bossAI(en,ux,uy,dt,mv);return;}
+if(en.kind==='shooter'){if(d>340)mv(1);else if(d<230)mv(-0.8);if(en.cd<=0){en.cd=Math.max(1.1,2.2-en.level*0.08);fireEnemyBullet(en,en.aim,340,en.dmg);if(en.level>=6){fireEnemyBullet(en,en.aim+0.28,340,en.dmg);fireEnemyBullet(en,en.aim-0.28,340,en.dmg);}}}
+else mv(1);
+}
+function bossAI(en,ux,uy,dt,mv){
+const rage=en.hp<en.maxHp*0.4?0.55:1;
+if(en.state==='chase'){mv(rage<1?1.25:1);if(en.cd<=0){const r=Math.random();if(r<0.4){en.state='windup';en.t=1*(rage<1?0.75:1);}else if(r<0.78){en.state='burst
