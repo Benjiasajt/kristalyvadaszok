@@ -5,11 +5,19 @@ const PORT = process.env.PORT || 3000, MAX = 4;
 
 const server = http.createServer((req, res) => {
   if (req.url === '/health') { res.end('ok'); return; }
+  
+  if (req.url === '/game.js') {
+    res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8' });
+    res.end(fs.readFileSync(path.join(__dirname, 'game.js')));
+    return;
+  }
+
   res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
   res.end(fs.readFileSync(path.join(__dirname, 'index.html')));
 });
+
 const wss = new WebSocketServer({ server, maxPayload: 256 * 1024 });
-const clients = new Map();            // id -> ws (beérkezési sorrendben)
+const clients = new Map();            
 let hostId = null, nextId = 1;
 const send = (ws, o) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); };
 
@@ -31,14 +39,14 @@ wss.on('connection', (ws) => {
   });
   ws.on('close', () => {
     clients.delete(id);
-    if (id === hostId) {            // host kilépett -> a legrégebbi játékos lesz az új host
+    if (id === hostId) {            
       hostId = clients.size ? clients.keys().next().value : null;
       for (const c of clients.values())
         send(c, { t: 'host', id: hostId, peers: [...clients.keys()].filter(k => k !== hostId) });
     } else send(clients.get(hostId), { t: 'leave', id });
   });
 });
-setInterval(() => {                  // halott kapcsolatok takarítása
+setInterval(() => {                  
   for (const ws of clients.values()) { if (!ws.alive) { ws.terminate(); continue; } ws.alive = false; ws.ping(); }
 }, 15000);
 server.listen(PORT, () => console.log('Szerver fut: http://localhost:' + PORT));
