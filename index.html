@@ -393,6 +393,9 @@
         let enemiesSpawnedInWave = 0;
         let enemiesToSpawnInWave = 6;
         let enemyIdCounter = 1;
+        let enemyBullets = [];
+        let bulletIdCounter = 1;
+        const hitBulletIds = new Set();
 
         let activePlayers = {};
         let worldCrystals = [];
@@ -779,7 +782,7 @@
         function addClientShim(id) {
             const shim = { open: true, peer: id, send: (d) => wsSend({ t: 'toPeer', to: id, d }) };
             clientConns[id] = shim;
-            shim.send({ type: 'world_state', players: activePlayers, crystals: worldCrystals, enemies: worldEnemies, waveLevel });
+            shim.send({ type: 'world_state', players: activePlayers, crystals: worldCrystals, enemies: worldEnemies, ebullets: enemyBullets, waveLevel });
         }
 
         function becomeGlobalHost(peers) {
@@ -924,6 +927,7 @@
                         return { ...e, tx: e.x, ty: e.y, x: o ? o.x : e.x, y: o ? o.y : e.y };
                     });
                 }
+                if (Array.isArray(data.ebullets)) enemyBullets = data.ebullets.filter(b => !hitBulletIds.has(b.id));
                 if (typeof data.waveLevel === 'number') {
                     waveLevel = data.waveLevel;
                 }
@@ -957,6 +961,7 @@
                 players: activePlayers,
                 crystals: worldCrystals,
                 enemies: worldEnemies,
+                ebullets: enemyBullets,
                 waveLevel
             };
 
@@ -1375,23 +1380,132 @@
                 ey = 60 + Math.random() * (WORLD_HEIGHT - 120);
             }
 
-            const isBoss = (lvl >= 5 && enemiesSpawnedInWave === enemiesToSpawnInWave - 1);
-            const maxHp = Math.round((45 + lvl * 28) * (isBoss ? 3.2 : 1));
-            const speed = Math.min(255, (105 + lvl * 12) * (isBoss ? 0.8 : 1));
+            const isBoss = (lvl >= 3 && enemiesSpawnedInWave === enemiesToSpawnInWave - 1);
+            const kind = isBoss ? 'boss' : pickKind(lvl);
+            pushEnemy(kind, lvl, ex, ey);
+        }
 
+        // típus: hp / sebesség / méret / sebzés / pont szorzók
+        const KIND_STATS = {
+            grunt:   { hp: 1,    spd: 1,    r: 1,    dmg: 1,   sc: 1 },
+            runner:  { hp: 0.55, spd: 1.75, r: 0.75, dmg: 0.8, sc: 0.8 },
+            tank:    { hp: 2.8,  spd: 0.55, r: 1.4,  dmg: 1.5, sc: 1.8 },
+            shooter: { hp: 0.8,  spd: 0.85, r: 0.95, dmg: 0.7, sc: 1.4 },
+            boss:    { hp: 6.5,  spd: 0.75, r: 1.9,  dmg: 1.8, sc: 4 }
+        };
+        function pickKind(lvl) {
+            const r = Math.random();
+            if (lvl >= 4 && r < 0.14) return 'tank';
+            if (lvl >= 2 && r < 0.38) return 'shooter';
+            if (lvl >= 2 && r < 0.62) return 'runner';
+            return 'grunt';
+        }
+        function pushEnemy(kind, lvl, ex, ey) {
+            const K = KIND_STATS[kind];
+            const isBoss = kind === 'boss';
+            const nPl = Math.max(1, Object.keys(activePlayers).length);
+            const maxHp = Math.round((45 + lvl * 28) * K.hp * (isBoss ? 1 + 0.6 * (nPl - 1) : 1));
             worldEnemies.push({
                 id: `en_${enemyIdCounter++}_${Date.now()}`,
-                level: lvl,
-                isBoss,
-                x: ex,
-                y: ey,
-                hp: maxHp,
-                maxHp,
-                speed,
-                radius: isBoss ? 34 : (19 + Math.min(8, lvl)),
-                dmg: Math.round((8 + lvl * 2.5) * (isBoss ? 1.8 : 1)),
-                scoreValue: (15 + lvl * 10) * (isBoss ? 4 : 1)
+                kind, level: lvl, isBoss, x: ex, y: ey, hp: maxHp, maxHp,
+                speed: Math.min(300, (105 + lvl * 12) * K.spd),
+                radius: Math.round((19 + Math.min(8, lvl)) * K.r),
+                dmg: Math.round((8 + lvl * 2.5) * K.dmg),
+                scoreValue: Math.round((15 + lvl * 10) * K.sc),
+                cd: 1.5 + Math.random(), state: 'chase', t: 0, aim: 0
             });
+        }
+
+        function fireEnemyBullet(en, ang, spd, dmg, boss) {
+            enemyBullets.push({ id: 'b' + (bulletIdCounter++) + '_' + Math.random().toString(36).slice(2, 5), x: en.x, y: en.y,
+                vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, r: boss ? 11 : 8, dmg, life: 4, boss: !!boss });
+        }
+
+        function hurtLocalPlayer(dmg) {
+            localPlayer.hp = Math.max(0, localPlayer.hp - dmg);
+            localPlayer.invulnTimer = 0.5;
+            spawnParticles(localPlayer.x, localPlayer.y, '#f97316', 10);
+            if (localPlayer.hp <= 0) {
+                localPlayer.hp = localPlayer.maxHp;
+                localPlayer.score = Math.max(0, Math.floor(localPlayer.score * 0.7));
+                localPlayer.x = Math.round(350 + Math.random() * (WORLD_WIDTH - 700));
+                localPlayer.y = Math.round(350 + Math.random() * (WORLD_HEIGHT - 700));
+                resolveRockCollisions(localPlayer, 34);
+                showToast('💀 Legyőztek a szörnyek! Újraéledtél a réten.', 'error');
+            }
+        }
+
+        // ellenséglövedékek: mindenki mozgatja, a saját játékosára mindenki maga ellenőrzi a találatot
+        function updateEnemyBullets(dt) {
+            if (hitBulletIds.size > 300) hitBulletIds.clear();
+            for (let i = enemyBullets.length - 1; i >= 0; i--) {
+                const b = enemyBullets[i];
+                b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
+                let dead = b.life <= 0 || b.x < 0 || b.y < 0 || b.x > WORLD_WIDTH || b.y > WORLD_HEIGHT || isPointInsideRock(b.x, b.y, b.r * 0.5);
+                if (!dead && isPlaying && !isLevelUpModalOpen && localPlayer.invulnTimer <= 0 && !localPlayer.isDashing
+                    && Math.hypot(localPlayer.x - b.x, localPlayer.y - b.y) < 22 + b.r) {
+                    hurtLocalPlayer(b.dmg);
+                    hitBulletIds.add(b.id);
+                    dead = true;
+                }
+                if (dead) enemyBullets.splice(i, 1);
+            }
+        }
+
+        // Ellenség MI (csak a host futtatja)
+        function enemyAI(en, tgt, d, dt) {
+            if (!tgt || d < 1) return;
+            const ux = (tgt.x - en.x) / d, uy = (tgt.y - en.y) / d;
+            en.aim = Math.round(Math.atan2(uy, ux) * 100) / 100;
+            en.cd -= dt;
+            const mv = (k) => { en.x += ux * en.speed * k * dt; en.y += uy * en.speed * k * dt; };
+            if (en.isBoss) { bossAI(en, ux, uy, dt, mv); return; }
+            if (en.kind === 'shooter') {
+                if (d > 340) mv(1); else if (d < 230) mv(-0.8);
+                if (en.cd <= 0) {
+                    en.cd = Math.max(1.1, 2.2 - en.level * 0.08);
+                    fireEnemyBullet(en, en.aim, 340, en.dmg);
+                    if (en.level >= 6) { fireEnemyBullet(en, en.aim + 0.28, 340, en.dmg); fireEnemyBullet(en, en.aim - 0.28, 340, en.dmg); }
+                }
+            } else mv(1);
+        }
+
+        // Boss: üldöz -> (roham | lövedékgyűrű | idézés), 40% HP alatt dühös (gyorsabb)
+        function bossAI(en, ux, uy, dt, mv) {
+            const rage = en.hp < en.maxHp * 0.4 ? 0.55 : 1;
+            if (en.state === 'chase') {
+                mv(rage < 1 ? 1.25 : 1);
+                if (en.cd <= 0) {
+                    const r = Math.random();
+                    if (r < 0.4) { en.state = 'windup'; en.t = 1.0 * (rage < 1 ? 0.75 : 1); }
+                    else if (r < 0.78) { en.state = 'burst'; en.t = 0.8; }
+                    else { en.state = 'summon'; en.t = 0.8; }
+                }
+            } else if (en.state === 'windup') {          // piros sáv jelzi a roham irányát
+                en.t -= dt;
+                if (en.t > 0.25) { en.dx = ux; en.dy = uy; }
+                if (en.t <= 0) { en.state = 'dash'; en.t = 0.55; }
+            } else if (en.state === 'dash') {            // gyors roham
+                en.x += en.dx * 760 * dt; en.y += en.dy * 760 * dt;
+                en.t -= dt;
+                if (en.t <= 0) { en.state = 'chase'; en.cd = 2.4 * rage; }
+            } else if (en.state === 'burst') {           // lövedékgyűrű
+                en.t -= dt;
+                if (en.t <= 0) {
+                    const n = 12 + Math.min(10, en.level), off = Math.random() * 6.28;
+                    for (let i = 0; i < n; i++) fireEnemyBullet(en, off + (i / n) * 6.283, 260, Math.round(en.dmg * 0.6), true);
+                    if (rage < 1) for (let i = 0; i < n; i++) fireEnemyBullet(en, off + ((i + 0.5) / n) * 6.283, 180, Math.round(en.dmg * 0.6), true);
+                    en.state = 'chase'; en.cd = 2.2 * rage;
+                }
+            } else if (en.state === 'summon') {          // 2-3 futó kiscsatlós
+                en.t -= dt;
+                if (en.t <= 0) {
+                    const n = rage < 1 ? 3 : 2;
+                    for (let i = 0; i < n; i++) pushEnemy('runner', en.level, en.x + (Math.random() - 0.5) * 120, en.y + (Math.random() - 0.5) * 120);
+                    spawnParticles(en.x, en.y, '#d946ef', 24);
+                    en.state = 'chase'; en.cd = 2.6 * rage;
+                }
+            }
         }
 
         function updateEnemiesAndWaves(dt) {
@@ -1405,6 +1519,7 @@
                     if (waveLevel !== 1 || worldEnemies.length > 0 || enemiesSpawnedInWave > 0) {
                         waveLevel = 1;
                         worldEnemies = [];
+                        enemyBullets = [];
                         enemiesSpawnedInWave = 0;
                         enemySpawnTimer = 1.5;
                         refreshAllUIs();
@@ -1453,10 +1568,7 @@
                         }
                     }
 
-                    if (nearest && bestDist > 1) {
-                        en.x += ((nearest.x - en.x) / bestDist) * en.speed * dt;
-                        en.y += ((nearest.y - en.y) / bestDist) * en.speed * dt;
-                    }
+                    enemyAI(en, nearest, bestDist, dt);
 
                     for (let j = i + 1; j < worldEnemies.length; j++) {
                         const other = worldEnemies[j];
@@ -1483,7 +1595,7 @@
                 for (const en of worldEnemies) {
                     const d = Math.hypot(localPlayer.x - en.x, localPlayer.y - en.y);
                     if (d < 24 + en.radius) {
-                        localPlayer.hp = Math.max(0, localPlayer.hp - en.dmg);
+                        localPlayer.hp = Math.max(0, localPlayer.hp - Math.round(en.dmg * (en.state === 'dash' ? 1.7 : 1)));
                         localPlayer.invulnTimer = 0.75;
                         spawnParticles(localPlayer.x, localPlayer.y, '#ef4444', 14);
 
@@ -1700,6 +1812,7 @@
                 });
             }
             updateEnemiesAndWaves(dt);
+            updateEnemyBullets(dt);
             updateProjectiles(dt);
 
             for (let i = xpOrbs.length - 1; i >= 0; i--) {
@@ -2147,59 +2260,100 @@
             ctx.restore();
         }
 
-        function drawEnemiesAndProjectiles() {
-            for (const en of worldEnemies) {
-                ctx.save();
-                ctx.translate(en.x, en.y);
-
-                ctx.fillStyle = 'rgba(15, 23, 42, 0.4)';
-                ctx.beginPath();
-                ctx.ellipse(0, en.radius * 0.9, en.radius, en.radius * 0.45, 0, 0, Math.PI * 2);
-                ctx.fill();
-
-                ctx.fillStyle = en.isBoss ? '#991b1b' : (en.level >= 6 ? '#7f1d1d' : '#166534');
-                ctx.strokeStyle = en.isBoss ? '#fbbf24' : '#0f172a';
-                ctx.lineWidth = en.isBoss ? 4 : 3;
-                ctx.beginPath();
-                ctx.arc(0, 0, en.radius, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.stroke();
-
-                ctx.fillStyle = '#fef08a';
-                ctx.beginPath();
-                ctx.moveTo(-en.radius * 0.55, -en.radius * 0.7);
-                ctx.lineTo(-en.radius * 0.85, -en.radius * 1.25);
-                ctx.lineTo(-en.radius * 0.2, -en.radius * 0.85);
-                ctx.closePath();
-                ctx.fill();
-
-                ctx.beginPath();
-                ctx.moveTo(en.radius * 0.55, -en.radius * 0.7);
-                ctx.lineTo(en.radius * 0.85, -en.radius * 1.25);
-                ctx.lineTo(en.radius * 0.2, -en.radius * 0.85);
-                ctx.closePath();
-                ctx.fill();
-
-                ctx.fillStyle = '#ef4444';
-                ctx.beginPath();
-                ctx.arc(-en.radius * 0.35, -en.radius * 0.15, en.radius * 0.2, 0, Math.PI * 2);
-                ctx.arc(en.radius * 0.35, -en.radius * 0.15, en.radius * 0.2, 0, Math.PI * 2);
-                ctx.fill();
-
-                const barW = en.radius * 2.2;
-                const hpPct = Math.max(0, en.hp / en.maxHp);
-                ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
-                ctx.fillRect(-barW / 2, -en.radius - 16, barW, 6);
-                ctx.fillStyle = en.isBoss ? '#fbbf24' : '#ef4444';
-                ctx.fillRect(-barW / 2, -en.radius - 16, barW * hpPct, 6);
-
-                ctx.font = 'bold 10px Inter, sans-serif';
-                ctx.fillStyle = '#ffffff';
-                ctx.textAlign = 'center';
-                ctx.fillText(en.isBoss ? `👑 BOSS Lv.${en.level}` : `Lv.${en.level}`, 0, -en.radius - 22);
-
-                ctx.restore();
+        const KIND_COL = { grunt: ['#86efac', '#166534'], runner: ['#fdba74', '#c2410c'], tank: ['#c4b5fd', '#4c1d95'], shooter: ['#67e8f9', '#0e7490'], boss: ['#fca5a5', '#7f1d1d'] };
+        function drawEnemy(en) {
+            const r = en.radius, t = performance.now() / 1000, k = en.isBoss ? 'boss' : (en.kind || 'grunt');
+            const col = KIND_COL[k] || KIND_COL.grunt, aim = en.aim || 0;
+            ctx.save();
+            ctx.translate(en.x, en.y);
+            if (en.isBoss && en.state === 'windup') {            // roham előjelzés
+                ctx.save(); ctx.rotate(Math.atan2(en.dy || 0, en.dx || 1));
+                ctx.fillStyle = `rgba(239,68,68,${0.18 + 0.12 * Math.sin(t * 25)})`;
+                ctx.fillRect(0, -r, 600, r * 2); ctx.restore();
             }
+            if (en.isBoss && en.state === 'burst') {
+                ctx.strokeStyle = `rgba(217,70,239,${0.5 + 0.4 * Math.sin(t * 30)})`; ctx.lineWidth = 4;
+                ctx.beginPath(); ctx.arc(0, 0, r * (1.4 + 0.3 * Math.sin(t * 20)), 0, 7); ctx.stroke();
+            }
+            if (en.isBoss) {                                      // aura
+                ctx.fillStyle = `rgba(251,191,36,${0.12 + 0.06 * Math.sin(t * 4)})`;
+                ctx.beginPath(); ctx.arc(0, 0, r * 1.7, 0, 7); ctx.fill();
+            }
+            if (en.state === 'dash') {                            // utánkép roham közben
+                for (let i = 1; i <= 3; i++) {
+                    ctx.fillStyle = `rgba(239,68,68,${0.28 - i * 0.07})`;
+                    ctx.beginPath(); ctx.arc(-(en.dx || 0) * i * 28, -(en.dy || 0) * i * 28, r, 0, 7); ctx.fill();
+                }
+            }
+            ctx.fillStyle = 'rgba(15,23,42,0.4)';
+            ctx.beginPath(); ctx.ellipse(0, r * 0.9, r, r * 0.45, 0, 0, 7); ctx.fill();
+
+            const wob = 1 + 0.05 * Math.sin(t * (k === 'runner' ? 14 : 6) + en.x * 0.01);
+            ctx.scale(wob, 1 / wob);
+            if (k === 'runner' || k === 'boss') {                 // tüskék
+                const n = k === 'boss' ? 10 : 6, rot = k === 'boss' ? t * 0.8 : 0;
+                ctx.fillStyle = k === 'boss' ? '#fbbf24' : '#7c2d12';
+                for (let i = 0; i < n; i++) {
+                    const a = rot + (i / n) * 6.283;
+                    ctx.beginPath();
+                    ctx.moveTo(Math.cos(a - 0.2) * r * 0.9, Math.sin(a - 0.2) * r * 0.9);
+                    ctx.lineTo(Math.cos(a) * r * 1.35, Math.sin(a) * r * 1.35);
+                    ctx.lineTo(Math.cos(a + 0.2) * r * 0.9, Math.sin(a + 0.2) * r * 0.9);
+                    ctx.fill();
+                }
+            }
+            if (k === 'shooter') {                                // ágyú a célpont felé
+                ctx.save(); ctx.rotate(aim);
+                ctx.fillStyle = '#164e63'; ctx.fillRect(r * 0.5, -r * 0.22, r * 0.85, r * 0.44);
+                ctx.fillStyle = `rgba(103,232,249,${0.6 + 0.4 * Math.sin(t * 10)})`;
+                ctx.beginPath(); ctx.arc(r * 1.4, 0, r * 0.2, 0, 7); ctx.fill(); ctx.restore();
+            }
+            const g = ctx.createRadialGradient(-r * 0.3, -r * 0.35, r * 0.1, 0, 0, r);
+            g.addColorStop(0, col[0]); g.addColorStop(1, col[1]);
+            ctx.fillStyle = g; ctx.strokeStyle = k === 'boss' ? '#fbbf24' : '#0f172a'; ctx.lineWidth = k === 'boss' ? 4 : 3;
+            ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill(); ctx.stroke();
+            if (k === 'tank') {                                   // páncél + szarvak
+                ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = r * 0.22;
+                ctx.beginPath(); ctx.arc(0, 0, r * 0.78, 0.4, 2.7); ctx.stroke();
+                ctx.fillStyle = '#e2e8f0';
+                [-1, 1].forEach(sx => { ctx.beginPath(); ctx.moveTo(sx * r * 0.5, -r * 0.8); ctx.lineTo(sx * r * 0.95, -r * 1.45); ctx.lineTo(sx * r * 0.15, -r * 0.95); ctx.fill(); });
+            } else if (k === 'grunt') {
+                ctx.fillStyle = '#fef08a';
+                [-1, 1].forEach(sx => { ctx.beginPath(); ctx.moveTo(sx * r * 0.55, -r * 0.7); ctx.lineTo(sx * r * 0.85, -r * 1.25); ctx.lineTo(sx * r * 0.2, -r * 0.85); ctx.fill(); });
+            } else if (k === 'boss') {                            // korona
+                ctx.fillStyle = '#fbbf24';
+                ctx.beginPath(); ctx.moveTo(-r * 0.6, -r * 0.8); ctx.lineTo(-r * 0.6, -r * 1.4); ctx.lineTo(-r * 0.3, -r * 1.1); ctx.lineTo(0, -r * 1.55);
+                ctx.lineTo(r * 0.3, -r * 1.1); ctx.lineTo(r * 0.6, -r * 1.4); ctx.lineTo(r * 0.6, -r * 0.8); ctx.closePath(); ctx.fill();
+            }
+            const ex = Math.cos(aim) * r * 0.1, ey = Math.sin(aim) * r * 0.1;   // szemek a célpontot nézik
+            [-1, 1].forEach(sx => {
+                ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(sx * r * 0.32, -r * 0.12, r * 0.22, 0, 7); ctx.fill();
+                ctx.fillStyle = k === 'boss' || k === 'tank' ? '#f59e0b' : '#dc2626';
+                ctx.beginPath(); ctx.arc(sx * r * 0.32 + ex, -r * 0.12 + ey, r * 0.11, 0, 7); ctx.fill();
+            });
+            ctx.restore();
+
+            ctx.save(); ctx.translate(en.x, en.y);
+            const barW = r * 2.2, hpPct = Math.max(0, en.hp / en.maxHp), top = -r * (k === 'boss' ? 1.6 : 1) - 16;
+            ctx.fillStyle = 'rgba(15,23,42,0.85)'; ctx.fillRect(-barW / 2, top, barW, 6);
+            ctx.fillStyle = en.isBoss ? '#fbbf24' : '#ef4444'; ctx.fillRect(-barW / 2, top, barW * hpPct, 6);
+            ctx.font = 'bold 10px Inter, sans-serif'; ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center';
+            ctx.fillText(en.isBoss ? `👑 BOSS Lv.${en.level}` : `Lv.${en.level}`, 0, top - 6);
+            ctx.restore();
+        }
+
+        function drawEnemyBullets() {
+            for (const b of enemyBullets) {
+                const c = b.boss ? '217,70,239' : '251,146,60';
+                const g = ctx.createRadialGradient(b.x, b.y, 1, b.x, b.y, b.r * 1.8);
+                g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.35, `rgba(${c},1)`); g.addColorStop(1, `rgba(${c},0)`);
+                ctx.fillStyle = g; ctx.beginPath(); ctx.arc(b.x, b.y, b.r * 1.8, 0, 7); ctx.fill();
+            }
+        }
+
+        function drawEnemiesAndProjectiles() {
+            worldEnemies.forEach(drawEnemy);
+            drawEnemyBullets();
 
             for (const pr of projectiles) {
                 ctx.save();
