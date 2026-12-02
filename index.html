@@ -132,6 +132,8 @@
                 </div>
             </div>
 
+            <button id="shop-btn" type="button" class="w-full mb-2.5 py-2.5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 hover:brightness-110 text-slate-900 font-bold text-base game-font shadow-lg">🛒 BOLT · ÓRÁNKÉNT ÚJ AJÁNLATOK · KÓDOK</button>
+
             <!-- Játék indítása gomb -->
             <button id="play-btn" disabled
                 class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 via-sky-500 to-indigo-600 hover:from-emerald-400 hover:to-indigo-500 disabled:opacity-45 disabled:cursor-not-allowed text-white font-bold text-xl game-font tracking-wide shadow-xl transition transform active:scale-98 glow-btn">
@@ -202,7 +204,7 @@
         <!-- Bal alsó (Asztali): Mini-térkép és gyors üzenetek -->
         <div class="hidden sm:flex pointer-events-auto fixed bottom-4 left-4 flex-col gap-2">
             <canvas id="minimap-canvas" width="160" height="106" class="rounded-xl border-2 border-slate-700/90 shadow-xl bg-slate-900/80"></canvas>
-            <div class="flex items-center gap-1 bg-slate-900/85 backdrop-blur-md border border-slate-700/80 p-1.5 rounded-xl">
+            <div id="emote-bar" class="flex items-center gap-1 bg-slate-900/85 backdrop-blur-md border border-slate-700/80 p-1.5 rounded-xl">
                 <button type="button" data-emote="👋 Szia!" class="emote-btn px-2 py-1 hover:bg-slate-800 rounded-lg text-xs">👋</button>
                 <button type="button" data-emote="😄 Haha!" class="emote-btn px-2 py-1 hover:bg-slate-800 rounded-lg text-xs">😄</button>
                 <button type="button" data-emote="⚡ Vigyázz!" class="emote-btn px-2 py-1 hover:bg-slate-800 rounded-lg text-xs">⚡</button>
@@ -309,6 +311,384 @@
             { id: 'proj', title: 'Óriás Lövedék', icon: '🔥', desc: '+25% Méret és +15% sebzés', apply: (s) => { s.projSizeMult += 0.25; s.dmgMult += 0.15; } },
             { id: 'abil', title: 'Mesteri Képesség', icon: '✨', desc: '-20% Töltési idő +25% sebzés', apply: (s) => { s.abilityCdMult *= 0.8; s.abilityDmgMult += 0.25; } }
         ];
+
+
+        // ==========================================
+        // 10 KARAKTER, MENTÉS, BOLT, SKINEK, LÁBNYOM, EMOTÉK
+        // ==========================================
+        const BASE_OF = {};
+        CHARACTERS.forEach(c => { BASE_OF[c.id] = c.id; c.price = { knight: 0, mage: 5000, archer: 5000, shadow: 25000 }[c.id] || 0; });
+        [
+            ['paladin', 'Paladin', '⚜️', '#facc15', 'knight', 'Aranypajzs, nehéz csapás', 1.2, 1.1, 25000, 40],
+            ['pyro', 'Piromanta', '🔥', '#fb923c', 'mage', 'Perzselő tűzvihar', 1.15, 0.95, 25000, 320],
+            ['ranger', 'Vadász', '🦌', '#a3e635', 'archer', 'Villámgyors nyílzápor', 1.1, 0.85, 25000, 70],
+            ['ninja', 'Nindzsa', '🥷', '#818cf8', 'shadow', 'Halálos dobócsillagok', 1.2, 0.9, 80000, 230],
+            ['necro', 'Halottidéző', '💀', '#a78bfa', 'mage', 'Sötét lélekgömb', 1.3, 1.0, 80000, 270],
+            ['dragon', 'Sárkánylovag', '🐉', '#f43f5e', 'knight', 'Sárkánytűz csapás', 1.4, 0.9, 200000, 350]
+        ].forEach(([id, name, emoji, color, base, desc, dm, cm, price, hue]) => {
+            const b = CHARACTERS.find(c => c.id === base);
+            CHARACTERS.push({ ...b, id, name, emoji, color, desc, dmg: Math.round(b.dmg * dm), cd: +(b.cd * cm).toFixed(2), price, hue });
+            BASE_OF[id] = base;
+        });
+        const baseOf = (id) => BASE_OF[id] || id;
+
+        const SKINS = [
+            { id: 'default', name: 'Alap', icon: '🙂', price: 0, filter: '' },
+            { id: 'gold', acc: 'crown', name: 'Arany', icon: '🥇', price: 5000, filter: 'sepia(1) saturate(4) hue-rotate(-15deg) brightness(1.1)', aura: '#fbbf24' },
+            { id: 'neon', acc: 'antenna', name: 'Neon', icon: '🟢', price: 5000, filter: 'hue-rotate(90deg) saturate(2.2)', aura: '#4ade80' },
+            { id: 'ice', acc: 'halo', name: 'Fagyos', icon: '🧊', price: 25000, filter: 'hue-rotate(180deg) saturate(1.5) brightness(1.2)', aura: '#7dd3fc' },
+            { id: 'lava', acc: 'horns', name: 'Lávás', icon: '🌋', price: 25000, filter: 'hue-rotate(330deg) saturate(3) brightness(1.1)', aura: '#f97316' },
+            { id: 'galaxy', acc: 'stars', name: 'Galaxis', icon: '🌌', price: 80000, filter: 'hue-rotate(250deg) saturate(2.5)', aura: '#a78bfa' },
+            { id: 'ghost', name: 'Szellem', icon: '👻', price: 80000, filter: 'grayscale(1) brightness(0.6) contrast(1.4)', aura: '#94a3b8' },
+            { id: 'rainbow', acc: 'crown', name: 'Szivárvány', icon: '🌈', price: 200000, filter: '', aura: '#f0abfc' },
+            { id: 'pirate', acc: 'band', name: 'Kalóz', icon: '🏴‍☠️', price: 5000, filter: 'hue-rotate(-30deg) saturate(1.3)' },
+            { id: 'devil', acc: 'horns', name: 'Ördög', icon: '😈', price: 25000, filter: 'hue-rotate(340deg) saturate(2.4) brightness(.9)', aura: '#dc2626' },
+            { id: 'angel', acc: 'wings+halo', name: 'Angyal', icon: '😇', price: 80000, filter: 'saturate(.5) brightness(1.35)', aura: '#fef9c3' }
+        ];
+        const STEPS = [
+            { id: 'none', name: 'Nincs', icon: '🚫', price: 0 }, { id: 'spark', name: 'Szikrák', icon: '✨', price: 5000 },
+            { id: 'heart', name: 'Szívek', icon: '❤️', price: 5000 }, { id: 'fire', name: 'Tűznyom', icon: '🔥', price: 25000 },
+            { id: 'ice', name: 'Jégpor', icon: '❄️', price: 25000 }, { id: 'coin', name: 'Pénzeső', icon: '💰', price: 80000 },
+            { id: 'rainbow', name: 'Szivárvány', icon: '🌈', price: 200000 }
+        ];
+        const EMOTES = [
+            { id: 'wave', name: 'Szia', icon: '👋', text: '👋 Szia!', price: 0 }, { id: 'haha', name: 'Haha', icon: '😄', text: '😄 Haha!', price: 0 },
+            { id: 'cool', name: 'Menő', icon: '😎', text: '😎 Menő!', price: 2000 }, { id: 'love', name: 'Szeretlek', icon: '❤️', text: '❤️ Szeretlek!', price: 2000 },
+            { id: 'rip', name: 'RIP', icon: '💀', text: '💀 RIP', price: 2000 }, { id: 'salute', name: 'Tisztelet', icon: '🫡', text: '🫡 Tisztelet', price: 5000 },
+            { id: 'gg', name: 'GG', icon: '🏆', text: '🏆 GG!', price: 5000 }, { id: 'lol', name: 'LOL', icon: '🤡', text: '🤡 LOL', price: 5000 },
+            { id: 'king', name: 'Király', icon: '👑', text: '👑 Király!', price: 25000 }, { id: 'rich', name: 'Gazdag', icon: '💎', text: '💎 Gazdag!', price: 25000 }
+        ];
+        const CATS = {
+            char: { label: 'Karakterek', icon: '🧙', items: CHARACTERS.map(c => ({ id: c.id, name: c.name, icon: c.emoji, price: c.price })) },
+            skin: { label: 'Skinek', icon: '🎨', items: SKINS },
+            step: { label: 'Lábnyom', icon: '👣', items: STEPS },
+            emote: { label: 'Emoték', icon: '💬', items: EMOTES }
+        };
+
+        const SAVE_KEY = 'kv_save_v2';
+        const SAVE = (() => {
+            const def = { gems: 0, nick: '', own: { char: ['knight'], skin: ['default'], step: ['none'], emote: ['wave', 'haha'] },
+                eq: { skin: 'default', step: 'none', emotes: ['wave', 'haha', '', ''] }, used: [] };
+            try { const j = JSON.parse(localStorage.getItem(SAVE_KEY)); if (j && j.own && j.eq) return { ...def, ...j }; } catch (e) {}
+            return def;
+        })();
+        function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); } catch (e) {} }
+        const hasItem = (cat, id) => SAVE.own[cat].includes(id);
+        function updateGemPill() {
+            const e = document.getElementById('gem-pill'); if (e) e.textContent = '💎 ' + SAVE.gems.toLocaleString('hu-HU');
+            const g = document.getElementById('shop-gems'); if (g) g.textContent = '💎 ' + SAVE.gems.toLocaleString('hu-HU');
+        }
+        function earnGems(n) {
+            SAVE.gems += Math.round(n); updateGemPill();
+            clearTimeout(earnGems._t); earnGems._t = setTimeout(persist, 1500);
+        }
+
+        // óránként változó ajánlatok (mindenkinek ugyanaz az adott órában)
+        function currentDeals() {
+            let seed = (Math.floor(Date.now() / 3600000) * 2654435761) >>> 0;
+            const rnd = () => { seed = (seed + 0x6D2B79F5) >>> 0; let t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+            const pool = Object.entries(CATS).flatMap(([cat, c]) => c.items.filter(i => i.price > 0).map(i => ({ ...i, cat })));
+            const out = [];
+            while (out.length < 4) out.push({ ...pool.splice(Math.floor(rnd() * pool.length), 1)[0], deal: 25 + Math.floor(rnd() * 40) });
+            return out;
+        }
+        function priceOf(cat, id, base) {
+            const d = currentDeals().find(x => x.cat === cat && x.id === id);
+            return d ? Math.round(base * (100 - d.deal) / 100) : base;
+        }
+        function buyItem(cat, id) {
+            const it = CATS[cat].items.find(i => i.id === id); if (!it || hasItem(cat, id)) return;
+            const price = priceOf(cat, id, it.price);
+            if (SAVE.gems < price) { showToast('Nincs elég 💎 gemed!', 'error'); return; }
+            SAVE.gems -= price; SAVE.own[cat].push(id);
+            if (cat === 'skin') SAVE.eq.skin = id; if (cat === 'step') SAVE.eq.step = id;
+            persist(); updateGemPill(); renderShop(); renderCharacterCards();
+            showToast(`✅ Megvetted: ${it.name}!`, 'success');
+        }
+        function equipItem(cat, id) {
+            if (cat === 'skin') SAVE.eq.skin = id; else if (cat === 'step') SAVE.eq.step = id;
+            else if (cat === 'char') { selectedCharId = id; renderCharacterCards(); }
+            persist(); renderShop();
+        }
+        function redeemCode(raw) {
+            const c = (raw || '').trim().toUpperCase();
+            if (c === 'KISLEVI') {
+                if (SAVE.used.includes(c)) { showToast('Ezt a kódot már beváltottad!', 'error'); return; }
+                SAVE.used.push(c); SAVE.gems += 1000000; showToast('🎁 +1 000 000 💎 jóváírva!', 'success');
+            } else if (c === '6713') {
+                Object.entries(CATS).forEach(([cat, cc]) => { SAVE.own[cat] = cc.items.map(i => i.id); });
+                showToast('🔓 Minden feloldva: karakterek, skinek, lábnyomok, emoték!', 'success');
+            } else { showToast('Érvénytelen kód.', 'error'); return; }
+            persist(); updateGemPill(); renderShop(); renderCharacterCards(); refreshEmoteBar();
+        }
+
+        let shopTab = 'deals';
+        function openShop(tab) { shopTab = tab || 'deals'; document.getElementById('shop-modal').classList.remove('hidden'); renderShop(); }
+        function shopCard(it) {
+            const cat = it.cat, own = hasItem(cat, it.id), base = it.price || 0, price = priceOf(cat, it.id, base);
+            const disc = price < base ? Math.round(100 - price * 100 / base) : 0;
+            const btn = 'px-2.5 py-1 rounded-lg text-xs font-bold transition ';
+            let act;
+            if (!own) act = `<button data-act="buy" data-cat="${cat}" data-id="${it.id}" class="${btn}bg-gradient-to-r from-amber-400 to-orange-500 text-slate-900 hover:brightness-110">${disc ? `<s class="opacity-60 mr-1">${base.toLocaleString('hu-HU')}</s>` : ''}💎 ${price.toLocaleString('hu-HU')}</button>`;
+            else if (cat === 'emote') act = [0, 1, 2, 3].map(i => `<button data-act="slot" data-slot="${i}" data-id="${it.id}" class="${btn}${SAVE.eq.emotes[i] === it.id ? 'bg-emerald-500 text-white' : 'bg-slate-700 text-slate-200 hover:bg-slate-600'}">${i + 1}</button>`).join('');
+            else {
+                const on = cat === 'skin' ? SAVE.eq.skin === it.id : cat === 'step' ? SAVE.eq.step === it.id : selectedCharId === it.id;
+                act = `<button data-act="equip" data-cat="${cat}" data-id="${it.id}" class="${btn}${on ? 'bg-emerald-500 text-white' : 'bg-sky-500 text-white hover:bg-sky-400'}">${on ? '✔ Aktív' : 'Felszerel'}</button>`;
+            }
+            return `<div class="relative rounded-2xl border ${disc ? 'border-rose-400/70' : 'border-slate-700'} bg-slate-800/80 p-3 flex flex-col items-center gap-1.5 text-center">
+                ${disc ? `<span class="absolute -top-2 -right-2 bg-rose-500 text-white text-[10px] font-black px-2 py-0.5 rounded-full shadow">-${disc}%</span>` : ''}
+                <div class="text-4xl">${it.icon}</div><div class="font-bold text-sm text-white">${it.name}</div>
+                <div class="flex flex-wrap justify-center gap-1">${own && cat !== 'emote' && !disc ? '' : ''}${act}</div></div>`;
+        }
+        function renderShop() {
+            updateGemPill();
+            const tabs = [['deals', '🔥 Ajánlatok'], ...Object.entries(CATS).map(([k, c]) => [k, c.icon + ' ' + c.label]), ['code', '🎁 Kód']];
+            document.getElementById('shop-tabs').innerHTML = tabs.map(([k, l]) => `<button data-tab="${k}" class="px-3 py-1.5 rounded-xl text-sm font-bold ${k === shopTab ? 'bg-amber-400 text-slate-900' : 'bg-slate-800 text-slate-200 hover:bg-slate-700'}">${l}</button>`).join('');
+            const box = document.getElementById('shop-body');
+            if (shopTab === 'code') {
+                box.innerHTML = `<div class="col-span-full flex flex-col items-center gap-3 py-6"><div class="text-5xl">🎁</div>
+                    <input id="code-input" maxlength="20" placeholder="Írd be a kódot..." class="w-64 text-center px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-600 text-white font-bold tracking-widest uppercase outline-none focus:border-amber-400">
+                    <button data-act="redeem" class="px-6 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-sky-500 text-white font-bold">Beváltás</button></div>`;
+                return;
+            }
+            const items = shopTab === 'deals' ? currentDeals() : CATS[shopTab].items.map(i => ({ ...i, cat: shopTab }));
+            const left = 3600000 - (Date.now() % 3600000), mm = String(Math.floor(left / 60000)).padStart(2, '0'), ss = String(Math.floor(left / 1000) % 60).padStart(2, '0');
+            box.innerHTML = (shopTab === 'deals' ? `<div class="col-span-full text-center text-sm text-amber-300 font-bold">⏰ Az ajánlatok <span id="deal-timer">${mm}:${ss}</span> múlva cserélődnek!</div>` : '') + items.map(shopCard).join('');
+        }
+
+        // Emote sáv (1-2-3-4 billentyűk)
+        function refreshEmoteBar() {
+            const bar = document.getElementById('emote-bar'); if (!bar) return;
+            bar.innerHTML = [0, 1, 2, 3].map(i => {
+                const em = EMOTES.find(e => e.id === SAVE.eq.emotes[i]);
+                return em ? `<button type="button" data-text="${em.text}" class="emote-slot px-2 py-1 hover:bg-slate-800 rounded-lg text-xs"><span class="opacity-60 text-[9px] mr-0.5">${i + 1}</span>${em.icon}</button>` : '';
+            }).join('');
+            bar.querySelectorAll('.emote-slot').forEach(b => b.addEventListener('click', () => sendEmote(b.getAttribute('data-text'))));
+        }
+
+        // Lábnyom effektek
+        const footFx = [], ftState = {};
+        function updateFootsteps(dt) {
+            Object.values(activePlayers).forEach(p => {
+                const st = ftState[p.id] || (ftState[p.id] = { lx: p.x, ly: p.y, t: 0 });
+                const moved = Math.hypot(p.x - st.lx, p.y - st.ly); st.lx = p.x; st.ly = p.y; st.t -= dt;
+                const step = STEPS.find(x => x.id === (p.id === myPeerId ? SAVE.eq.step : p.step));
+                if (moved > 1.2 && step && step.id !== 'none' && st.t <= 0) {
+                    st.t = 0.08;
+                    footFx.push({ x: p.x + (Math.random() - 0.5) * 12, y: p.y + 20, e: step.icon, life: 0.8, max: 0.8 });
+                }
+            });
+            for (let i = footFx.length - 1; i >= 0; i--) { footFx[i].life -= dt; footFx[i].y -= 12 * dt; if (footFx[i].life <= 0) footFx.splice(i, 1); }
+        }
+        function drawFootFx() {
+            ctx.font = '16px serif'; ctx.textAlign = 'center';
+            footFx.forEach(f => { ctx.globalAlpha = Math.max(0, f.life / f.max); ctx.fillText(f.e, f.x, f.y); });
+            ctx.globalAlpha = 1;
+        }
+
+        // Skinek: szín-szűrő + aura (a karakterrajz maga változatlan)
+        function drawCustomCharacter(p, charInfo) {
+            const sk = SKINS.find(x => x.id === (p.id === myPeerId ? SAVE.eq.skin : p.skin)) || SKINS[0];
+            const ch = CHARACTERS.find(c => c.id === p.charId), t = performance.now() / 1000;
+            let f = (ch && ch.hue ? `hue-rotate(${ch.hue}deg) ` : '') + (sk.id === 'rainbow' ? `hue-rotate(${(t * 140) % 360}deg) saturate(2)` : sk.filter);
+            if (sk.aura) {
+                const g = ctx.createRadialGradient(0, 0, 4, 0, 0, 48);
+                g.addColorStop(0, sk.aura + '99'); g.addColorStop(1, sk.aura + '00');
+                ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 48, 0, 7); ctx.fill();
+            }
+            const accs = (sk.acc || '').split('+');
+            if (accs.includes('wings')) drawAcc('wings', t);
+            if (f.trim()) { try { ctx.filter = f.trim(); } catch (e) {} }
+            drawCustomCharacterBase(p, charInfo);
+            ctx.filter = 'none';
+            accs.filter(a => a && a !== 'wings').forEach(a => drawAcc(a, t));
+        }
+
+
+        function drawAcc(k, t) {
+            ctx.save(); ctx.lineWidth = 2;
+            if (k === 'crown') {
+                ctx.fillStyle = '#fbbf24'; ctx.strokeStyle = '#92400e'; ctx.beginPath();
+                ctx.moveTo(-13, -25); ctx.lineTo(-13, -39); ctx.lineTo(-6, -32); ctx.lineTo(0, -43); ctx.lineTo(6, -32); ctx.lineTo(13, -39); ctx.lineTo(13, -25);
+                ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(0, -31, 2.6, 0, 7); ctx.fill();
+            } else if (k === 'halo') {
+                ctx.strokeStyle = 'rgba(253,224,71,.95)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(0, -37 + Math.sin(t * 3) * 1.5, 13, 4, 0, 0, 7); ctx.stroke();
+            } else if (k === 'horns') {
+                ctx.fillStyle = '#dc2626'; ctx.strokeStyle = '#450a0a';
+                [-1, 1].forEach(sx => { ctx.beginPath(); ctx.moveTo(sx * 6, -26); ctx.quadraticCurveTo(sx * 18, -30, sx * 13, -44); ctx.quadraticCurveTo(sx * 11, -33, sx * 3, -27); ctx.closePath(); ctx.fill(); ctx.stroke(); });
+            } else if (k === 'wings') {
+                ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.strokeStyle = 'rgba(148,163,184,.9)'; const fl = Math.sin(t * 5) * 4;
+                [-1, 1].forEach(sx => { ctx.beginPath(); ctx.moveTo(sx * 14, -6); ctx.quadraticCurveTo(sx * (46 + fl), -34, sx * (40 + fl), -4); ctx.quadraticCurveTo(sx * (34 + fl), -8, sx * 30, 4); ctx.quadraticCurveTo(sx * 26, -2, sx * 14, 6); ctx.closePath(); ctx.fill(); ctx.stroke(); });
+            } else if (k === 'stars') {
+                ctx.fillStyle = '#fde68a'; ctx.font = '12px serif'; ctx.textAlign = 'center';
+                for (let i = 0; i < 3; i++) { const a = t * 2 + i * 2.094; ctx.fillText('✦', Math.cos(a) * 30, -8 + Math.sin(a) * 12); }
+            } else if (k === 'band') {
+                ctx.fillStyle = '#dc2626'; ctx.fillRect(-15, -27, 30, 6); ctx.beginPath(); ctx.moveTo(15, -24); ctx.lineTo(26, -18 + Math.sin(t * 6) * 3); ctx.lineTo(15, -21); ctx.fill();
+            } else if (k === 'antenna') {
+                ctx.strokeStyle = '#94a3b8'; ctx.beginPath(); ctx.moveTo(0, -26); ctx.lineTo(0, -40); ctx.stroke();
+                ctx.fillStyle = `rgba(74,222,128,${0.6 + 0.4 * Math.sin(t * 8)})`; ctx.beginPath(); ctx.arc(0, -42, 3.5, 0, 7); ctx.fill();
+            }
+            ctx.restore();
+        }
+
+        // ===== ÚJ LOBBY =====
+        function renderLobby() {
+            const cs = document.getElementById('lb-chars'); if (!cs) return;
+            cs.innerHTML = CHARACTERS.map(c => {
+                const own = hasItem('char', c.id), sel = c.id === selectedCharId;
+                return `<button data-cid="${c.id}" class="shrink-0 w-[76px] rounded-2xl border-2 p-2 flex flex-col items-center transition ${sel ? 'border-teal-300 bg-teal-400/20 scale-105' : 'border-white/15 bg-white/5 hover:bg-white/10'} ${own ? '' : 'opacity-60'}">
+                    <span class="text-2xl">${own ? c.emoji : '🔒'}</span><span class="text-[10px] font-bold text-white">${c.name}</span>
+                    ${own ? `<span class="text-[9px] text-teal-200">Lv.${classProgress[c.id].level}</span>` : `<span class="text-[9px] text-amber-300">💎${c.price.toLocaleString('hu-HU')}</span>`}</button>`;
+            }).join('');
+            const ch = CHARACTERS.find(c => c.id === selectedCharId), pr = classProgress[selectedCharId];
+            document.getElementById('lb-hero').textContent = `${ch.emoji} ${ch.name} · Lv.${pr.level}`;
+            document.getElementById('lb-ability').textContent = `✨ ${ch.abilityName}`;
+            document.getElementById('lb-name').textContent = SAVE.nick || 'Névtelen hős';
+            const pb = document.getElementById('play-btn'), lp = document.getElementById('lb-play');
+            lp.disabled = pb.disabled; lp.textContent = pb.disabled ? '⏳ Csatlakozás...' : '⚔️ JÁTÉK';
+            lp.classList.toggle('opacity-60', pb.disabled);
+            const st = document.getElementById('global-status-pill'); document.getElementById('lb-status').textContent = st ? st.innerText.trim() : '';
+        }
+        function lobbyLoop() {
+            const lobby = document.getElementById('lobby');
+            if (lobby && !lobby.classList.contains('hidden')) {
+                const cv = document.getElementById('lobby-cv'), pc = cv.getContext('2d'), t = performance.now() / 1000;
+                pc.clearRect(0, 0, cv.width, cv.height);
+                const g = pc.createRadialGradient(150, 262, 10, 150, 262, 135);
+                g.addColorStop(0, 'rgba(94,234,212,.6)'); g.addColorStop(1, 'rgba(94,234,212,0)');
+                pc.fillStyle = g; pc.beginPath(); pc.ellipse(150, 262, 135, 40, 0, 0, 7); pc.fill();
+                pc.strokeStyle = 'rgba(167,139,250,.85)'; pc.lineWidth = 3; pc.beginPath(); pc.ellipse(150, 262, 98, 27, 0, 0, 7); pc.stroke();
+                for (let i = 0; i < 6; i++) {             // lebegő kristályok
+                    const a = t * 0.7 + i * 1.047, x = 150 + Math.cos(a) * 125, y = 150 + Math.sin(a * 1.3) * 60 - 20;
+                    pc.fillStyle = i % 2 ? 'rgba(125,211,252,.8)' : 'rgba(244,114,182,.75)';
+                    pc.beginPath(); pc.moveTo(x, y - 11); pc.lineTo(x + 7, y); pc.lineTo(x, y + 11); pc.lineTo(x - 7, y); pc.fill();
+                }
+                const main = ctx; ctx = pc;
+                try {
+                    pc.save(); pc.translate(150, 175 + Math.sin(t * 2) * 4); pc.scale(3.2, 3.2);
+                    drawCustomCharacter({ id: myPeerId, charId: selectedCharId, facing: Math.sin(t * 0.8) * 0.7, evoTier: getEvoTier(classProgress[selectedCharId].level), hp: 100, maxHp: 100, skin: SAVE.eq.skin, name: '' },
+                        CHARACTERS.find(c => c.id === selectedCharId));
+                    pc.restore();
+                } catch (e) { pc.filter = 'none'; } finally { ctx = main; }
+            }
+            requestAnimationFrame(lobbyLoop);
+        }
+        function initLobby() {
+            const css = document.createElement('style');
+            css.textContent = '#start-overlay{visibility:hidden}';
+            document.head.appendChild(css);
+            const dock = (icon, label, tab, badge) => `<button data-tab="${tab}" class="relative w-[68px] sm:w-20 py-2.5 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/15 backdrop-blur flex flex-col items-center gap-0.5 transition active:scale-95"><span class="text-2xl">${icon}</span><span class="text-[10px] font-bold text-white">${label}</span>${badge ? `<span class="absolute -top-1.5 -right-1.5 bg-rose-500 text-white text-[9px] font-black px-1.5 rounded-full">${badge}</span>` : ''}</button>`;
+            const d = document.createElement('div');
+            d.id = 'lobby';
+            d.className = 'hidden fixed inset-0 z-[21] flex flex-col overflow-hidden select-none';
+            d.style.background = 'radial-gradient(circle at 50% 38%, rgba(45,212,191,.22), transparent 55%), radial-gradient(circle at 15% 90%, rgba(168,85,247,.25), transparent 50%), linear-gradient(180deg,#0b1b2b,#1a1440 60%,#07101c)';
+            d.innerHTML = `
+                <div class="flex items-start justify-between p-3 sm:p-4">
+                    <button id="lb-profile" class="flex items-center gap-3 rounded-2xl bg-white/10 border border-white/15 backdrop-blur px-3 py-2 hover:bg-white/15">
+                        <span class="w-10 h-10 rounded-full bg-gradient-to-br from-teal-300 to-violet-500 flex items-center justify-center text-xl">🧙</span>
+                        <span class="text-left"><span id="lb-name" class="block text-white font-bold text-sm leading-tight">Hős</span><span class="block text-[10px] text-teal-200">✏️ név módosítása</span></span>
+                    </button>
+                    <button data-tab="code" class="rounded-2xl bg-white/10 border border-white/15 backdrop-blur px-3 py-2 text-amber-300 font-bold text-sm hover:bg-white/15">🎁 Kód</button>
+                </div>
+                <div class="flex-1 relative flex items-center justify-center min-h-0">
+                    <div class="absolute left-2 sm:left-8 top-1/2 -translate-y-1/2 flex flex-col gap-2.5">${dock('🛒', 'Bolt', 'deals', 'ÚJ')}${dock('🎨', 'Skinek', 'skin')}${dock('👣', 'Lábnyom', 'step')}</div>
+                    <div class="flex flex-col items-center">
+                        <div id="lb-hero" class="game-font text-white text-xl sm:text-2xl drop-shadow">Hős</div>
+                        <div id="lb-ability" class="text-xs text-teal-200 mb-1"></div>
+                        <canvas id="lobby-cv" width="300" height="300" class="max-h-[42vh] w-auto"></canvas>
+                    </div>
+                    <div class="absolute right-2 sm:right-8 top-1/2 -translate-y-1/2 flex flex-col gap-2.5">${dock('💬', 'Emoték', 'emote')}${dock('🏆', 'Karakterek', 'char')}${dock('🔥', 'Ajánlat', 'deals')}</div>
+                </div>
+                <div class="px-3 sm:px-6 pb-4 flex flex-col items-center gap-3">
+                    <div id="lb-chars" class="w-full max-w-3xl flex gap-2 overflow-x-auto py-2 px-1"></div>
+                    <button id="lb-play" class="w-full max-w-md py-3.5 rounded-2xl bg-gradient-to-r from-teal-400 via-emerald-400 to-lime-400 text-slate-900 font-black text-2xl game-font shadow-[0_0_30px_rgba(45,212,191,.45)] hover:brightness-110 active:scale-95 transition">⚔️ JÁTÉK</button>
+                    <div id="lb-status" class="text-[11px] text-slate-300"></div>
+                </div>`;
+            document.body.appendChild(d);
+            d.addEventListener('click', (e) => {
+                const b = e.target.closest('button'); if (!b) return;
+                if (b.dataset.cid) { const id = b.dataset.cid; if (hasItem('char', id)) { selectedCharId = id; renderCharacterCards(); renderLobby(); } else openShop('char'); }
+                else if (b.dataset.tab) openShop(b.dataset.tab);
+                else if (b.id === 'lb-play') document.getElementById('play-btn').click();
+                else if (b.id === 'lb-profile') {
+                    const n = prompt('Új neved:', SAVE.nick || ''); if (n && n.trim()) { SAVE.nick = n.trim().slice(0, 16); persist(); const ni = document.getElementById('nickname-input'); if (ni) ni.value = SAVE.nick; renderLobby(); }
+                }
+            });
+            const so = document.getElementById('start-overlay');
+            const sync = () => d.classList.toggle('hidden', so.classList.contains('hidden'));
+            new MutationObserver(sync).observe(so, { attributes: true, attributeFilter: ['class'] });
+            sync(); renderLobby();
+            let sig = '';
+            setInterval(() => {
+                const pb = document.getElementById('play-btn'), st = document.getElementById('global-status-pill');
+                const n = [selectedCharId, SAVE.own.char.length, SAVE.eq.skin, SAVE.nick, pb.disabled, st ? st.innerText : ''].join('|');
+                if (n !== sig) { sig = n; renderLobby(); }
+            }, 300);
+            lobbyLoop();
+        }
+
+        function initMeta() {
+            const css = document.createElement('style');
+            css.textContent = `.char-card{transition:transform .15s,box-shadow .15s}.char-card:hover{transform:translateY(-3px);box-shadow:0 10px 25px rgba(56,189,248,.25)}
+                #gem-pill{box-shadow:0 0 18px rgba(251,191,36,.35)}#shop-body{scrollbar-width:thin}`;
+            document.head.appendChild(css);
+            const mk = (html) => { const d = document.createElement('div'); d.innerHTML = html.trim(); document.body.appendChild(d.firstChild); };
+            mk(`<div id="gem-pill" class="fixed top-3 left-1/2 -translate-x-1/2 z-[55] px-4 py-1.5 rounded-full bg-slate-900/90 border border-amber-400/50 text-amber-300 font-bold text-sm cursor-pointer select-none">💎 0</div>`);
+            mk(`<div id="shop-modal" class="hidden fixed inset-0 z-[60] bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-3">
+                <div class="w-full max-w-4xl max-h-[92vh] flex flex-col rounded-3xl border border-amber-400/30 bg-gradient-to-b from-slate-900 to-slate-950 shadow-2xl">
+                    <div class="flex items-center justify-between p-4 border-b border-slate-800"><span class="game-font text-2xl text-white">🛒 Bolt</span>
+                        <span id="shop-gems" class="text-amber-300 font-bold">💎 0</span>
+                        <button data-act="close" class="w-9 h-9 rounded-full bg-slate-800 hover:bg-rose-600 text-white font-bold">✕</button></div>
+                    <div id="shop-tabs" class="flex flex-wrap gap-2 p-3"></div>
+                    <div id="shop-body" class="overflow-y-auto grid grid-cols-2 sm:grid-cols-4 gap-3 p-3 pt-4"></div></div></div>`);
+            mk(`<div id="name-modal" class="hidden fixed inset-0 z-[70] bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4">
+                <div class="w-full max-w-sm rounded-3xl border border-sky-400/40 bg-slate-900 p-6 text-center shadow-2xl">
+                    <div class="text-5xl mb-2">⚔️</div><div class="game-font text-2xl text-white mb-1">Hozd létre a hősöd!</div>
+                    <div class="text-sm text-slate-400 mb-4">Ez a neved lesz a világban.</div>
+                    <input id="name-input" maxlength="16" placeholder="Hős neve..." class="w-full text-center px-4 py-3 rounded-xl bg-slate-800 border border-slate-600 text-white text-lg font-bold outline-none focus:border-sky-400">
+                    <div class="flex gap-2 mt-3"><button id="name-dice" class="px-4 py-3 rounded-xl bg-slate-700 hover:bg-slate-600 text-xl">🎲</button>
+                    <button id="name-ok" class="flex-1 py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-sky-500 text-white font-bold text-lg">Kész, mehetünk!</button></div></div></div>`);
+
+            const modal = document.getElementById('shop-modal');
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) { modal.classList.add('hidden'); return; }
+                const b = e.target.closest('button'); if (!b) return;
+                const a = b.dataset.act, d = b.dataset;
+                if (d.tab) { shopTab = d.tab; renderShop(); }
+                else if (a === 'close') modal.classList.add('hidden');
+                else if (a === 'buy') buyItem(d.cat, d.id);
+                else if (a === 'equip') equipItem(d.cat, d.id);
+                else if (a === 'slot') { SAVE.eq.emotes[+d.slot] = d.id; persist(); refreshEmoteBar(); renderShop(); }
+                else if (a === 'redeem') redeemCode(document.getElementById('code-input').value);
+            });
+            document.getElementById('gem-pill').addEventListener('click', () => { if (!isPlaying) openShop(); });
+            const sb = document.getElementById('shop-btn'); if (sb) sb.addEventListener('click', () => openShop());
+            let lastHour = Math.floor(Date.now() / 3600000);
+            setInterval(() => {
+                if (modal.classList.contains('hidden')) return;
+                const h = Math.floor(Date.now() / 3600000);
+                if (h !== lastHour) { lastHour = h; renderShop(); return; }
+                const t = document.getElementById('deal-timer');
+                if (t) { const l = 3600000 - (Date.now() % 3600000); t.textContent = String(Math.floor(l / 60000)).padStart(2, '0') + ':' + String(Math.floor(l / 1000) % 60).padStart(2, '0'); }
+            }, 1000);
+
+            // név létrehozó + név mentése
+            const ni = document.getElementById('nickname-input');
+            if (ni) { if (SAVE.nick) ni.value = SAVE.nick; ni.addEventListener('change', () => { SAVE.nick = ni.value.trim().slice(0, 16); persist(); }); }
+            if (!SAVE.nick) {
+                const nm = document.getElementById('name-modal'), inp = document.getElementById('name-input');
+                const names = ['Villám', 'Árnyvadász', 'Kristálykirály', 'Tűzmadár', 'Fagyláng', 'Sárkányfi', 'Nindzsa', 'Csillagpor'];
+                nm.classList.remove('hidden');
+                document.getElementById('name-dice').addEventListener('click', () => { inp.value = names[Math.floor(Math.random() * names.length)] + Math.floor(10 + Math.random() * 89); });
+                const done = () => {
+                    const v = inp.value.trim().slice(0, 16); if (!v) { showToast('Adj meg egy nevet!', 'error'); return; }
+                    SAVE.nick = v; persist(); if (ni) ni.value = v; nm.classList.add('hidden');
+                };
+                document.getElementById('name-ok').addEventListener('click', done);
+                inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') done(); });
+            }
+            updateGemPill(); refreshEmoteBar(); initLobby();
+        }
 
         // Minden kaszthoz külön elmentett szint és statok (bármikor válthatsz a menüben!)
         const classProgress = {};
@@ -431,7 +811,7 @@
         const mouseScreen = { x: 0, y: 0, active: false };
 
         const canvas = document.getElementById('game-canvas');
-        const ctx = canvas.getContext('2d');
+        let ctx = canvas.getContext('2d');
         const minimapCanvas = document.getElementById('minimap-canvas');
         const minimapCtx = minimapCanvas.getContext('2d');
 
@@ -937,6 +1317,7 @@
                 refreshAllUIs();
             } else if (data.type === 'kill_reward') {
                 localPlayer.score += data.score || 0;
+                earnGems(data.score || 0);
                 spawnXpOrbs(data.x, data.y, data.xp || 20, data.boss ? 6 : 3);
                 spawnParticles(data.x, data.y, '#fbbf24', 18);
                 refreshAllUIs();
@@ -1018,6 +1399,8 @@
                 targetX: Math.round(localPlayer.x),
                 targetY: Math.round(localPlayer.y),
                 facing: Number(localPlayer.facing.toFixed(3)),
+                skin: SAVE.eq.skin,
+                step: SAVE.eq.step,
                 hp: Math.round(localPlayer.hp),
                 maxHp: localPlayer.maxHp,
                 score: localPlayer.score,
@@ -1164,7 +1547,13 @@
                     ${activeCount > 0 ? `<span class="text-[9px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold">${activeCount} online</span>` : ''}
                 `;
 
+                const unlocked = SAVE.own.char.includes(charObj.id);
+                if (!unlocked) {
+                    card.style.position = 'relative'; card.classList.add('opacity-70');
+                    card.insertAdjacentHTML('afterbegin', `<span class="absolute inset-0 rounded-2xl bg-slate-950/55 flex flex-col items-center justify-center text-amber-300 font-bold text-sm gap-1">🔒<span>💎 ${(charObj.price || 0).toLocaleString('hu-HU')}</span></span>`);
+                }
                 card.addEventListener('click', () => {
+                    if (!unlocked) { openShop('char'); return; }
                     selectedCharId = charObj.id;
                     renderCharacterCards();
                 });
@@ -1221,7 +1610,7 @@
             const sizeMult = atk.sizeMult || 1;
             const evoTier = atk.evoTier || 0;
 
-            if (charId === 'knight') {
+            if (baseOf(charId) === 'knight') {
                 const waves = evoTier >= 2 ? [0, 0.12] : [0];
                 waves.forEach((offset, idx) => {
                     projectiles.push({
@@ -1240,7 +1629,7 @@
                         hitEnemies: new Set()
                     });
                 });
-            } else if (charId === 'mage') {
+            } else if (baseOf(charId) === 'mage') {
                 const angles = evoTier >= 3 ? [angle - 0.16, angle, angle + 0.16] : (evoTier >= 1 ? [angle - 0.08, angle + 0.08] : [angle]);
                 angles.forEach(a => {
                     projectiles.push({
@@ -1259,7 +1648,7 @@
                         hitEnemies: new Set()
                     });
                 });
-            } else if (charId === 'archer') {
+            } else if (baseOf(charId) === 'archer') {
                 const angles = evoTier >= 2 ? [angle - 0.1, angle, angle + 0.1] : (evoTier >= 1 ? [angle - 0.05, angle + 0.05] : [angle]);
                 angles.forEach(a => {
                     projectiles.push({
@@ -1351,6 +1740,7 @@
                 if (attackerId === myPeerId) {
                     spawnXpOrbs(enemy.x, enemy.y, xpReward, enemy.isBoss ? 6 : 3);
                     localPlayer.score += enemy.scoreValue;
+                    earnGems(enemy.scoreValue);
                 } else {
                     const c = clientConns[attackerId];
                     if (c && c.open) {
@@ -1682,7 +2072,7 @@
             const angle = localPlayer.facing;
             const abilDmg = Math.round((55 + evoTier * 25) * prog.dmgMult * prog.abilityDmgMult);
 
-            if (selectedCharId === 'knight') {
+            if (baseOf(selectedCharId) === 'knight') {
                 // LOVAG: Pajzsroham előre + körkörös lökőhullám minden irányba
                 localPlayer.isDashing = true;
                 localPlayer.dashTimer = 0.26;
@@ -1699,7 +2089,7 @@
                         radius: 36, dmg: abilDmg, life: 0.32, color: '#fbbf24', hitEnemies: new Set()
                     });
                 }
-            } else if (selectedCharId === 'mage') {
+            } else if (baseOf(selectedCharId) === 'mage') {
                 // MÁGUS: Villámteleport az egér irányába + fagyasztó-robbanó arkán nova
                 spawnParticles(localPlayer.x, localPlayer.y, '#c084fc', 20);
                 const blinkDist = 210 + evoTier * 35;
@@ -1719,7 +2109,7 @@
                         radius: 18, dmg: abilDmg, life: 0.75, color: '#38bdf8', hitEnemies: new Set()
                     });
                 }
-            } else if (selectedCharId === 'archer') {
+            } else if (baseOf(selectedCharId) === 'archer') {
                 // ÍJÁSZ: Taktikai hátraugrás + széles nyílzápor előre
                 localPlayer.x = Math.max(40, Math.min(WORLD_WIDTH - 40, localPlayer.x - Math.cos(angle) * 130));
                 localPlayer.y = Math.max(40, Math.min(WORLD_HEIGHT - 40, localPlayer.y - Math.sin(angle) * 130));
@@ -1769,6 +2159,7 @@
 
             const xpFromCrystal = crystal.value >= 25 ? 30 : 12;
             gainPlayerXp(xpFromCrystal);
+            earnGems(crystal.value * 3);
 
             if (transportMode === 'firebase') {
                 localPlayer.score += crystal.value;
@@ -1813,6 +2204,7 @@
             }
             updateEnemiesAndWaves(dt);
             updateEnemyBullets(dt);
+            updateFootsteps(dt);
             updateProjectiles(dt);
 
             for (let i = xpOrbs.length - 1; i >= 0; i--) {
@@ -1941,7 +2333,7 @@
                 xpLabel.textContent = `⭐ Lv.${prog.level}`;
             }
 
-            const baseSpeed = (selectedCharId === 'archer' ? 340 : 300) * prog.moveSpeedMult;
+            const baseSpeed = (baseOf(selectedCharId) === 'archer' ? 340 : 300) * prog.moveSpeedMult;
             const speed = localPlayer.isDashing ? baseSpeed * 2.5 : baseSpeed;
 
             if (localPlayer.isDashing && len < 0.05) {
@@ -2069,7 +2461,7 @@
             }
         }
 
-        function drawCustomCharacter(p, charInfo) {
+        function drawCustomCharacterBase(p, charInfo) {
             const facing = typeof p.facing === 'number' ? p.facing : 0;
             const evoTier = p.id === myPeerId ? getEvoTier(classProgress[p.charId]?.level || 1) : (p.evoTier || 0);
 
@@ -2115,7 +2507,7 @@
                 ctx.fill();
             }
 
-            if (p.charId === 'knight') {
+            if (baseOf(p.charId) === 'knight') {
                 ctx.fillStyle = evoTier >= 2 ? '#b91c1c' : '#0284c7';
                 ctx.beginPath();
                 ctx.arc(-8, 0, 22 + evoTier, Math.PI * 0.55, Math.PI * 1.45);
@@ -2149,7 +2541,7 @@
                 ctx.fillStyle = '#fbbf24';
                 ctx.fillRect(10, 12, 4, 13);
 
-            } else if (p.charId === 'mage') {
+            } else if (baseOf(p.charId) === 'mage') {
                 ctx.fillStyle = evoTier >= 2 ? '#4c1d95' : '#6b21a8';
                 ctx.strokeStyle = evoTier >= 2 ? '#facc15' : '#2e1065';
                 ctx.lineWidth = 3;
@@ -2189,7 +2581,7 @@
                 ctx.fill();
                 ctx.shadowBlur = 0;
 
-            } else if (p.charId === 'archer') {
+            } else if (baseOf(p.charId) === 'archer') {
                 ctx.fillStyle = evoTier >= 2 ? '#065f46' : '#15803d';
                 ctx.strokeStyle = evoTier >= 2 ? '#facc15' : '#052e16';
                 ctx.lineWidth = 3;
@@ -2456,6 +2848,7 @@
                 ctx.restore();
             });
 
+            drawFootFx();
             drawEnemiesAndProjectiles();
 
             // Részecskék
@@ -2588,6 +2981,10 @@
 
         window.addEventListener('keydown', (e) => {
             keys[e.code] = true;
+            if (isPlaying && /^Digit[1-4]$/.test(e.code)) {
+                const em = EMOTES.find(x => x.id === SAVE.eq.emotes[+e.code[5] - 1]);
+                if (em) sendEmote(em.text);
+            }
             if (e.code === 'Space' && isPlaying) {
                 e.preventDefault();
                 triggerDash();
@@ -2644,6 +3041,7 @@
             joyInput.y = dy / maxDist;
         }
 
+        initMeta();
         document.getElementById('play-btn').addEventListener('click', enterGlobalArena);
         document.getElementById('leave-to-menu-btn').addEventListener('click', leaveToMenu);
         document.getElementById('mobile-attack-btn').addEventListener('click', triggerAttack);
