@@ -18,25 +18,19 @@
 html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:var(--paper);color:var(--ink);font-family:var(--font-body);-webkit-font-smoothing:antialiased;}
 h1,h2,h3,.game-font{font-family:var(--font-hand);letter-spacing:.2px;}
 #game-canvas{display:block;width:100vw;height:100vh;cursor:crosshair;}
-.paper-panel{background:var(--paper-2);border:2px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);}
-.btn{font-family:var(--font-hand);font-weight:600;font-size:15px;color:var(--ink);background:var(--paper-3);border:2px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow-sm);padding:9px 16px;cursor:pointer;transition:transform .08s ease,box-shadow .08s ease,background .12s ease;}
+.btn{font-family:var(--font-hand);font-weight:600;font-size:15px;color:var(--ink);background:var(--paper-3);border:2px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow-sm);padding:9px 16px;cursor:pointer;transition:transform .08s,box-shadow .08s,background .12s;}
 .btn:hover{background:#ddc9a0;}
 .btn:active{transform:translate(2px,2px);box-shadow:0 0 0 var(--line);}
 .btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none;transform:none;}
 .btn--primary{background:var(--accent);color:#fff8ee;}
-.btn--primary:hover{background:#a8380a;}
 .btn--go{background:var(--accent-2);color:#f3fff5;}
-.btn--go:hover{background:#126b33;}
 .btn--ghost{background:transparent;box-shadow:none;}
-.btn--ghost:hover{background:rgba(31,41,55,.07);}
 .btn--sm{font-size:12px;padding:5px 10px;border-radius:8px;}
 .btn--icon{width:38px;height:38px;padding:0;display:inline-flex;align-items:center;justify-content:center;font-size:18px;}
 .field{width:100%;font-family:var(--font-body);font-weight:600;font-size:15px;color:var(--ink);background:#fbf6ea;border:2px solid var(--line);border-radius:var(--radius);padding:10px 12px;outline:none;}
 .field:focus{background:#fffdf7;box-shadow:0 0 0 3px rgba(29,78,216,.25);}
-.field::placeholder{color:#9a8f7a;font-weight:500;}
 .chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;border:2px solid var(--line);background:var(--paper-3);}
-.divider{height:2px;background:var(--line);border:0;margin:14px 0;opacity:.85;}
-#toast-box{position:fixed;top:16px;left:50%;transform:translate(-50%,-14px);z-index:90;pointer-events:none;opacity:0;transition:opacity .2s ease,transform .2s ease;}
+#toast-box{position:fixed;top:16px;left:50%;transform:translate(-50%,-14px);z-index:90;pointer-events:none;opacity:0;transition:opacity .2s,transform .2s;}
 #toast-box.show{opacity:1;transform:translate(-50%,0);}
 #toast-msg{font-family:var(--font-hand);font-weight:600;font-size:14px;background:var(--paper-2);color:var(--ink);border:2px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:9px 16px;}
 #toast-msg.error{background:#fbe0dc;border-color:var(--danger);color:#7f1d1d;}
@@ -47,13 +41,12 @@ h1,h2,h3,.game-font{font-family:var(--font-hand);letter-spacing:.2px;}
 #status-dot.ok{background:#16a34a;}
 #status-dot.err{background:#dc2626;}
 #gem-pill{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:40;font-family:var(--font-hand);font-weight:700;font-size:15px;padding:6px 16px;border-radius:999px;background:#fbe7b8;border:2px solid var(--line);box-shadow:var(--shadow-sm);cursor:pointer;}
-#gem-pill:hover{background:#f7dd9a;}
 .overlay{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:16px;overflow-y:auto;background:rgba(31,41,55,.38);}
 .overlay.hidden{display:none;}
 .card-modal{width:100%;max-width:520px;background:var(--paper-2);border:2px solid var(--line);border-radius:14px;box-shadow:6px 6px 0 var(--line);padding:22px;}
 .char-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;}
 @media(min-width:560px){.char-grid{grid-template-columns:repeat(4,1fr);}}
-.char-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 8px;background:#fbf6ea;border:2px solid var(--line);border-radius:10px;box-shadow:var(--shadow-sm);cursor:pointer;text-align:center;transition:transform .08s ease,background .12s ease;}
+.char-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 8px;background:#fbf6ea;border:2px solid var(--line);border-radius:10px;box-shadow:var(--shadow-sm);cursor:pointer;text-align:center;}
 .char-card:hover{transform:translateY(-2px);background:#fffdf7;}
 .char-card.selected{background:#fbe7b8;box-shadow:3px 3px 0 var(--accent);}
 .char-card.locked{opacity:.6;}
@@ -82,8 +75,7 @@ h1,h2,h3,.game-font{font-family:var(--font-hand);letter-spacing:.2px;}
 .levelup-window{width:100%;max-width:640px;background:var(--paper-2);border:2px solid var(--line);border-radius:14px;box-shadow:6px 6px 0 var(--line);padding:20px;text-align:center;}
 .levelup-cards{display:grid;grid-template-columns:1fr;gap:10px;margin-top:14px;}
 @media(min-width:520px){.levelup-cards{grid-template-columns:repeat(3,1fr);}}
-.upgrade-card{display:flex;flex-direction:column;align-items:center;gap:5px;padding:14px 10px;cursor:pointer;text-align:center;background:#fbf6ea;border:2px solid var(--line);border-radius:10px;box-shadow:var(--shadow-sm);transition:transform .08s ease;}
-.upgrade-card:hover{transform:translateY(-2px);background:#fffdf7;}
+.upgrade-card{display:flex;flex-direction:column;align-items:center;gap:5px;padding:14px 10px;cursor:pointer;text-align:center;background:#fbf6ea;border:2px solid var(--line);border-radius:10px;box-shadow:var(--shadow-sm);}
 .upgrade-card .uc-icon{font-size:30px;}
 .upgrade-card .uc-title{font-family:var(--font-hand);font-weight:700;font-size:14px;}
 .upgrade-card .uc-desc{font-size:11px;font-weight:600;color:var(--accent-2);}
@@ -92,21 +84,20 @@ h1,h2,h3,.game-font{font-family:var(--font-hand);letter-spacing:.2px;}
 .hud-panel{background:var(--paper-2);border:2px solid var(--line);border-radius:10px;box-shadow:var(--shadow-sm);}
 #hud-top{position:fixed;top:12px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;padding:9px 14px;min-width:250px;}
 .hud-row{display:flex;align-items:center;gap:8px;}
-.hud-label{font-size:10px;font-weight:800;width:42px;letter-spacing:.3px;}
+.hud-label{font-size:10px;font-weight:800;width:42px;}
 .hud-track{flex:1;height:9px;background:#e2d4b4;border:1.5px solid var(--line);border-radius:999px;overflow:hidden;}
 .hud-fill{height:100%;width:100%;transition:width .12s linear;}
 #player-hp-bar{background:#16a34a;}
 #player-xp-bar{background:#1d4ed8;width:0;}
 .hud-wave{font-family:var(--font-hand);font-weight:700;font-size:13px;display:flex;gap:8px;align-items:center;justify-content:center;}
 #leaderboard{position:fixed;top:12px;right:12px;min-width:180px;padding:10px 12px;pointer-events:auto;}
-.lb-title{font-family:var(--font-hand);font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;display:flex;justify-content:space-between;}
+.lb-title{font-family:var(--font-hand);font-weight:700;font-size:12px;text-transform:uppercase;margin-bottom:6px;display:flex;justify-content:space-between;}
 .lb-row{display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:2px 0;}
 .lb-row.me{font-weight:800;color:var(--accent-3);}
 #minimap-wrap{position:fixed;bottom:14px;left:14px;display:flex;flex-direction:column;gap:8px;pointer-events:auto;}
 #minimap-canvas{border:2px solid var(--line);border-radius:10px;background:var(--paper-2);box-shadow:var(--shadow-sm);}
 #emote-bar{display:flex;gap:4px;padding:5px;}
 .emote-btn{width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;font-size:15px;cursor:pointer;border:2px solid var(--line);border-radius:8px;background:#fbf6ea;}
-.emote-btn:hover{background:#e6d7b4;}
 #cooldown-panel{position:fixed;bottom:14px;right:14px;display:flex;flex-direction:column;gap:7px;padding:10px 12px;min-width:210px;}
 .cd-row{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:700;}
 .cd-track{flex:1;height:8px;background:#e2d4b4;border:1.5px solid var(--line);border-radius:999px;overflow:hidden;}
@@ -118,7 +109,6 @@ h1,h2,h3,.game-font{font-family:var(--font-hand);letter-spacing:.2px;}
 #joystick-zone{position:relative;width:118px;height:118px;border-radius:50%;background:var(--paper-2);border:2px solid var(--line);box-shadow:var(--shadow-sm);pointer-events:auto;}
 #joystick-knob{position:absolute;width:46px;height:46px;border-radius:50%;background:var(--paper-3);border:2px solid var(--line);top:34px;left:34px;pointer-events:none;}
 .mob-btn{width:62px;height:62px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:var(--font-hand);font-weight:700;font-size:10px;gap:1px;background:var(--paper-2);border:2px solid var(--line);box-shadow:var(--shadow-sm);color:var(--ink);pointer-events:auto;cursor:pointer;}
-.mob-btn:active{transform:translate(2px,2px);box-shadow:0 0 0 var(--line);}
 .mob-btn .mb-icon{font-size:20px;line-height:1;}
 #name-modal{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(31,41,55,.55);}
 #name-modal.open{display:flex;}
@@ -126,15 +116,12 @@ h1,h2,h3,.game-font{font-family:var(--font-hand);letter-spacing:.2px;}
 </head>
 <body>
 <canvas id="game-canvas"></canvas>
-
 <div id="top-status">
   <div id="global-status-pill"><span id="status-dot"></span><span id="status-text">Kapcsolódás...</span></div>
   <button id="leave-to-menu-btn" class="btn btn--sm" style="display:none;">Menü</button>
 </div>
-
 <div id="toast-box"><div id="toast-msg"></div></div>
 <div id="gem-pill">💎 0</div>
-
 <div id="name-modal">
   <div class="card-modal" style="max-width:380px;text-align:center;">
     <div style="font-size:44px;">⚔️</div>
@@ -147,7 +134,6 @@ h1,h2,h3,.game-font{font-family:var(--font-hand);letter-spacing:.2px;}
     </div>
   </div>
 </div>
-
 <div id="start-overlay" class="overlay">
   <div class="card-modal">
     <div style="text-align:center;margin-bottom:14px;">
@@ -155,25 +141,20 @@ h1,h2,h3,.game-font{font-family:var(--font-hand);letter-spacing:.2px;}
       <h1 style="margin:8px 0 4px;font-size:32px;">Kristályvadászok.io</h1>
       <p style="margin:0;font-size:13px;color:var(--ink-soft);">Egyetlen közös világ. Gyűjts XP-t, lépj szintet, fejlődj!</p>
     </div>
-    <label style="display:block;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:var(--ink-soft);margin-bottom:5px;">Hős neve</label>
+    <label style="display:block;font-size:11px;font-weight:800;text-transform:uppercase;color:var(--ink-soft);margin-bottom:5px;">Hős neve</label>
     <input id="nickname-input" class="field" maxlength="16" placeholder="Írd be a neved..." style="margin-bottom:14px;">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
-      <span style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:var(--ink-soft);">Válassz kasztot</span>
+      <span style="font-size:11px;font-weight:800;text-transform:uppercase;color:var(--ink-soft);">Válassz kasztot</span>
       <span id="lobby-online-pill" class="chip">0 / 4 online</span>
     </div>
     <div id="character-grid" class="char-grid" style="margin-bottom:14px;"></div>
     <button id="shop-btn" class="btn" style="width:100%;margin-bottom:8px;background:#fbe7b8;">🛒 Bolt · óránként új ajánlatok · kódok</button>
     <button id="play-btn" class="btn btn--go" disabled style="width:100%;font-size:19px;padding:12px;">⚔️ Belépés a világba</button>
     <div style="margin-top:14px;padding-top:10px;border-top:2px solid var(--line);display:flex;flex-wrap:wrap;justify-content:center;gap:10px;font-size:11px;color:var(--ink-soft);">
-      <span><b>WASD / Nyilak:</b> Mozgás</span>
-      <span><b>Egér:</b> Célzás</span>
-      <span><b>Klikk / E:</b> Támadás</span>
-      <span><b>Szóköz:</b> Képesség</span>
-      <span><b>1–4:</b> Emote</span>
+      <span><b>WASD:</b> Mozgás</span><span><b>Egér:</b> Célzás</span><span><b>Klikk / E:</b> Támadás</span><span><b>Szóköz:</b> Képesség</span><span><b>1–4:</b> Emote</span>
     </div>
   </div>
 </div>
-
 <div id="levelup-modal">
   <div class="levelup-window">
     <div class="chip" style="background:#fbe7b8;border-color:var(--gold);">✨ Új XP szint elérve!</div>
@@ -182,7 +163,6 @@ h1,h2,h3,.game-font{font-family:var(--font-hand);letter-spacing:.2px;}
     <div id="levelup-cards" class="levelup-cards"></div>
   </div>
 </div>
-
 <div id="shop-modal">
   <div class="shop-window">
     <div class="shop-head">
@@ -194,7 +174,6 @@ h1,h2,h3,.game-font{font-family:var(--font-hand);letter-spacing:.2px;}
     <div id="shop-body" class="shop-body"></div>
   </div>
 </div>
-
 <div id="active-hud" class="hidden">
   <div id="hud-top" class="hud-panel">
     <div class="hud-wave"><span id="wave-level-text">🌊 Hullám 1 / 10</span><span style="opacity:.5;">·</span><span id="wave-enemies-text">👾 0 ellenség</span></div>
@@ -221,12 +200,9 @@ h1,h2,h3,.game-font{font-family:var(--font-hand);letter-spacing:.2px;}
     </div>
   </div>
 </div>
-
-<script>
 "use strict";
 const WORLD_WIDTH=2400,WORLD_HEIGHT=1600,MAX_PLAYERS=4,CRYSTAL_COUNT=26,MAX_WAVE=10;
-const DEFAULT_SERVER_URL='';
-const SERVER_URL=(()=>{const q=new URLSearchParams(location.search).get('server');if(q)return q;if(location.protocol.startsWith('http'))return (location.protocol==='https:'?'wss://':'ws://')+location.host;return DEFAULT_SERVER_URL;})();
+const SERVER_URL=(()=>{const q=new URLSearchParams(location.search).get('server');if(q)return q;if(location.protocol.startsWith('http'))return (location.protocol==='https:'?'wss://':'ws://')+location.host;return '';})();
 
 const CHARACTERS=[
 {id:'knight',name:'Lovag',emoji:'🛡️',color:'#38bdf8',base:'knight',price:0,desc:'Kardhullám csapás',abilityName:'Pajzsroham & Nova',dmg:45,cd:0.55,abilityCd:3.2},
@@ -285,4 +261,239 @@ emote:{label:'Emoték',icon:'💬',items:EMOTES}
 
 const SAVE_KEY='kv_save_v3';
 const SAVE=(()=>{
-const
+const def={gems:500,nick:'',own:{char:['knight'],skin:['default'],step:['none'],emote:['wave','haha']},eq:{skin:'default',step:'none',emotes:['wave','haha','','']},used:[]};
+try{const j=JSON.parse(localStorage.getItem(SAVE_KEY));if(j&&j.own&&j.eq)return{...def,...j};}catch(e){}
+return def;
+})();
+function persist(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(SAVE));}catch(e){}}
+const hasItem=(cat,id)=>SAVE.own[cat].includes(id);
+function updateGemUI(){const t='💎 '+SAVE.gems.toLocaleString('hu-HU');const a=document.getElementById('gem-pill');if(a)a.textContent=t;const b=document.getElementById('shop-gems');if(b)b.textContent=t;}
+let gemSaveTimer=null;
+function earnGems(n){if(!n||n<=0)return;SAVE.gems+=Math.round(n);updateGemUI();clearTimeout(gemSaveTimer);gemSaveTimer=setTimeout(persist,1200);}
+
+function currentDeals(){
+let seed=(Math.floor(Date.now()/3600000)*2654435761)>>>0;
+const rnd=()=>{seed=(seed+0x6D2B79F5)>>>0;let t=seed;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};
+const pool=Object.entries(CATS).flatMap(([cat,c])=>c.items.filter(i=>i.price>0).map(i=>({...i,cat})));
+const out=[];
+while(out.length<4&&pool.length){const idx=Math.floor(rnd()*pool.length);const item=pool.splice(idx,1)[0];out.push({...item,deal:25+Math.floor(rnd()*40)});}
+return out;
+}
+function priceOf(cat,id,base){const d=currentDeals().find(x=>x.cat===cat&&x.id===id);return d?Math.round(base*(100-d.deal)/100):base;}
+
+function buyItem(cat,id){
+const it=CATS[cat].items.find(i=>i.id===id);if(!it||hasItem(cat,id))return;
+const price=priceOf(cat,id,it.price);
+if(SAVE.gems<price){showToast('Nincs elég 💎 gemed!','error');return;}
+SAVE.gems-=price;SAVE.own[cat].push(id);
+if(cat==='skin')SAVE.eq.skin=id;if(cat==='step')SAVE.eq.step=id;
+persist();updateGemUI();renderShop();renderCharacterCards();showToast('Megvetted: '+it.name,'success');
+}
+function equipItem(cat,id){
+if(cat==='skin')SAVE.eq.skin=id;else if(cat==='step')SAVE.eq.step=id;else if(cat==='char')selectedCharId=id;
+persist();renderShop();renderCharacterCards();
+}
+function redeemCode(raw){
+const c=(raw||'').trim().toUpperCase();
+if(!c){showToast('Írj be egy kódot!','error');return;}
+if(c==='KISLEVI'){if(SAVE.used.includes(c)){showToast('Ezt a kódot már beváltottad!','error');return;}SAVE.used.push(c);SAVE.gems+=1000000;showToast('+1 000 000 💎 jóváírva!','success');}
+else if(c==='6713'){Object.entries(CATS).forEach(([cat,cc])=>{SAVE.own[cat]=cc.items.map(i=>i.id);});showToast('Minden feloldva!','success');}
+else{showToast('Érvénytelen kód.','error');return;}
+persist();updateGemUI();renderShop();renderCharacterCards();refreshEmoteBar();
+}
+
+let shopTab='deals';
+function openShop(tab){shopTab=tab||'deals';document.getElementById('shop-modal').classList.add('open');renderShop();}
+function closeShop(){document.getElementById('shop-modal').classList.remove('open');}
+function shopCard(it){
+const cat=it.cat,own=hasItem(cat,it.id);const base=it.price||0,price=priceOf(cat,it.id,base);
+const disc=price<base?Math.round(100-price*100/base):0;let action;
+if(!own){action=`<button class="btn btn--sm btn--primary" data-act="buy" data-cat="${cat}" data-id="${it.id}">${disc?`<s style="opacity:.6;margin-right:4px;">${base.toLocaleString('hu-HU')}</s>`:''}💎 ${price.toLocaleString('hu-HU')}</button>`;}
+else if(cat==='emote'){action=[0,1,2,3].map(i=>`<button class="btn btn--sm ${SAVE.eq.emotes[i]===it.id?'btn--go':''}" data-act="slot" data-slot="${i}" data-id="${it.id}">${i+1}</button>`).join('');}
+else{const on=cat==='skin'?SAVE.eq.skin===it.id:cat==='step'?SAVE.eq.step===it.id:selectedCharId===it.id;action=`<button class="btn btn--sm ${on?'btn--go':'btn--primary'}" data-act="equip" data-cat="${cat}" data-id="${it.id}">${on?'✔ Aktív':'Felszerel'}</button>`;}
+return `<div class="shop-item">${disc?`<span class="si-badge">-${disc}%</span>`:''}<div class="si-icon">${it.icon}</div><div class="si-name">${it.name}</div><div class="si-actions">${action}</div></div>`;
+}
+function renderShop(){
+updateGemUI();
+const tabs=[['deals','🔥 Ajánlatok'],...Object.entries(CATS).map(([k,c])=>[k,c.icon+' '+c.label]),['code','🎁 Kód']];
+document.getElementById('shop-tabs').innerHTML=tabs.map(([k,l])=>`<button class="shop-tab ${k===shopTab?'active':''}" data-tab="${k}">${l}</button>`).join('');
+const box=document.getElementById('shop-body');
+if(shopTab==='code'){box.innerHTML=`<div style="grid-column:1/-1;display:flex;flex-direction:column;align-items:center;gap:10px;padding:18px 0;"><div style="font-size:42px;">🎁</div><input id="code-input" class="field" maxlength="20" placeholder="Írd be a kódot..." style="max-width:240px;text-align:center;text-transform:uppercase;letter-spacing:2px;"><button class="btn btn--go" data-act="redeem">Beváltás</button></div>`;return;}
+const items=shopTab==='deals'?currentDeals():CATS[shopTab].items.map(i=>({...i,cat:shopTab}));
+const left=3600000-(Date.now()%3600000);const mm=String(Math.floor(left/60000)).padStart(2,'0');const ss=String(Math.floor(left/1000)%60).padStart(2,'0');
+box.innerHTML=(shopTab==='deals'?`<div class="deal-timer">⏰ Az ajánlatok <span id="deal-timer">${mm}:${ss}</span> múlva cserélődnek</div>`:'')+items.map(shopCard).join('');
+}
+
+function refreshEmoteBar(){
+const bar=document.getElementById('emote-bar');if(!bar)return;
+bar.innerHTML=[0,1,2,3].map(i=>{const em=EMOTES.find(e=>e.id===SAVE.eq.emotes[i]);if(!em)return `<button class="emote-btn" disabled style="opacity:.3;">–</button>`;return `<button class="emote-btn" data-text="${em.text}" title="${i+1}: ${em.name}">${em.icon}</button>`;}).join('');
+bar.querySelectorAll('.emote-btn').forEach(b=>{const txt=b.getAttribute('data-text');if(txt)b.addEventListener('click',()=>sendEmote(txt));});
+}
+
+let ws=null,myPeerId='p'+Math.random().toString(36).slice(2,10);
+let isHost=false,hostConn=null,clientConns={};
+let syncInterval=null,netEpoch=0,retryTimer=null,soloMode=false,failCount=0;
+function wsSend(o){if(ws&&ws.readyState===1)ws.send(JSON.stringify(o));}
+function setGlobalStatus(state,label){const dot=document.getElementById('status-dot');const txt=document.getElementById('status-text');if(!dot||!txt)return;txt.textContent=label;dot.className=state==='connected'?'ok':state==='error'?'err':'';}
+function destroyNet(){netEpoch++;if(ws){try{ws.close();}catch(e){}}ws=null;hostConn=null;clientConns={};}
+function scheduleRetry(ms){clearTimeout(retryTimer);retryTimer=setTimeout(()=>{if(soloMode&&isPlaying){scheduleRetry(5000);return;}soloMode=false;connectServer();},ms);}
+function enterSoloMode(label){destroyNet();soloMode=true;isHost=true;if(worldCrystals.length===0)worldCrystals=generateInitialCrystals();setGlobalStatus('error',label||'Offline mód');const pb=document.getElementById('play-btn');if(pb)pb.disabled=false;startSyncLoop();if(SERVER_URL)scheduleRetry(10000);}
+function addClientShim(id){const shim={open:true,peer:id,send:d=>wsSend({t:'toPeer',to:id,d})};clientConns[id]=shim;shim.send({type:'world_state',players:activePlayers,crystals:worldCrystals,enemies:worldEnemies,ebullets:enemyBullets,waveLevel});}
+function becomeGlobalHost(peers){isHost=true;soloMode=false;hostConn=null;clientConns={};if(worldCrystals.length===0)worldCrystals=generateInitialCrystals();if(worldEnemies.length)enemiesSpawnedInWave=worldEnemies.length;setGlobalStatus('connected','Szerver aktív (te vagy a host)');const pb=document.getElementById('play-btn');if(pb)pb.disabled=false;peers.forEach(addClientShim);startSyncLoop();}
+function becomeClient(){isHost=false;soloMode=false;clientConns={};hostConn={open:true,send:d=>wsSend({t:'toHost',d})};setGlobalStatus('connected','Csatlakozva a közös világhoz');const pb=document.getElementById('play-btn');if(pb)pb.disabled=false;startSyncLoop();}
+function connectServer(){
+clearTimeout(retryTimer);
+if(!SERVER_URL){enterSoloMode('Offline mód (nincs szerver)');return;}
+destroyNet();const epoch=netEpoch;let sock;
+try{sock=new WebSocket(SERVER_URL);}catch(e){enterSoloMode('Offline mód (hibás cím)');return;}
+ws=sock;
+const fail=()=>{if(epoch!==netEpoch)return;clearTimeout(openTimeout);destroyNet();if(++failCount>=3){failCount=0;enterSoloMode('Offline mód (szerver nem elérhető)');}else{setGlobalStatus('connecting','Újracsatlakozás...');scheduleRetry(1500);}};
+const openTimeout=setTimeout(()=>{if(epoch===netEpoch&&sock.readyState!==1)fail();},75000);
+setTimeout(()=>{if(epoch===netEpoch&&sock.readyState===0)setGlobalStatus('connecting','Szerver ébresztése (akár 1 perc)...');},4000);
+sock.onerror=()=>{};
+sock.onclose=()=>{if(epoch!==netEpoch)return;if(!soloMode)showToast('Megszakadt a kapcsolat, újracsatlakozás...','info');fail();};
+sock.onmessage=ev=>{
+if(epoch!==netEpoch)return;let m;try{m=JSON.parse(ev.data);}catch(e){return;}
+if(m.t==='welcome'){clearTimeout(openTimeout);failCount=0;if(myPeerId!==m.id){delete activePlayers[myPeerId];myPeerId=m.id;}if(isPlaying)activePlayers[myPeerId]=getLocalPlayerSnapshot();if(m.host===m.id)becomeGlobalHost(m.peers||[]);else becomeClient();}
+else if(m.t==='full'){clearTimeout(openTimeout);destroyNet();setGlobalStatus('error','A világ megtelt (4/4)');showToast('Mind a 4 hely foglalt!','error');scheduleRetry(4000);}
+else if(m.t==='join'){if(isHost)addClientShim(m.id);}
+else if(m.t==='leave'){if(isHost){delete clientConns[m.id];delete activePlayers[m.id];refreshAllUIs();}}
+else if(m.t==='host'){if(m.id===myPeerId&&!isHost){becomeGlobalHost(m.peers||[]);showToast('A host kilépett — most te vagy a host.','info');}}
+else if(m.t==='data'){if(isHost)handleIncomingHostMessage(m.from,m.d);else handleIncomingClientMessage(m.d);}
+};
+}
+function handleIncomingHostMessage(senderId,data){
+if(!data||typeof data!=='object')return;
+if(data.type==='player_update'&&data.player){const incoming=data.player;const ex=activePlayers[senderId];activePlayers[senderId]={...incoming,x:ex?ex.x:incoming.x,y:ex?ex.y:incoming.y,targetX:incoming.x,targetY:incoming.y,lastSeen:Date.now()};refreshAllUIs();}
+else if(data.type==='player_leave'){delete activePlayers[senderId];refreshAllUIs();}
+else if(data.type==='pickup_crystal'){const idx=worldCrystals.findIndex(c=>c.id===data.crystalId);if(idx!==-1){const crystal=worldCrystals[idx];if(activePlayers[senderId])activePlayers[senderId].score=(activePlayers[senderId].score||0)+crystal.value;worldCrystals[idx]=createCrystal('c_'+Date.now()+'_'+Math.random().toString(36).slice(2,5));broadcastWorldState();}}
+else if(data.type==='player_attack'&&data.attack){spawnProjectilesFromAttack(senderId,data.attack,false);Object.values(clientConns).forEach(c=>{if(c.open&&c.peer!==senderId)c.send({type:'remote_attack',ownerId:senderId,attack:data.attack});});}
+else if(data.type==='enemy_hit'){applyDamageToEnemy(data.enemyId,data.dmg,senderId);}
+}
+function handleIncomingClientMessage(data){
+if(!data||typeof data!=='object')return;
+if(data.type==='world_state'){const sp=data.players||{};const merged={};Object.entries(sp).forEach(([id,p])=>{if(id===myPeerId)return;const ex=activePlayers[id];merged[id]={...p,x:ex?ex.x:p.x,y:ex?ex.y:p.y,targetX:p.x,targetY:p.y};});if(isPlaying)merged[myPeerId]=getLocalPlayerSnapshot();activePlayers=merged;if(Array.isArray(data.crystals))worldCrystals=data.crystals;if(Array.isArray(data.enemies)){const old=new Map(worldEnemies.map(e=>[e.id,e]));worldEnemies=data.enemies.map(e=>{const o=old.get(e.id);return{...e,tx:e.x,ty:e.y,x:o?o.x:e.x,y:o?o.y:e.y};});}if(Array.isArray(data.ebullets))enemyBullets=data.ebullets.filter(b=>!hitBulletIds.has(b.id));if(typeof data.waveLevel==='number')waveLevel=data.waveLevel;setGlobalStatus('connected','Közös világ ('+Object.keys(activePlayers).length+'/4)');refreshAllUIs();}
+else if(data.type==='kill_reward'){localPlayer.score+=data.score||0;earnGems(data.score||0);spawnXpOrbs(data.x,data.y,data.xp||20,data.boss?6:3);spawnParticles(data.x,data.y,'#fbbf24',18);refreshAllUIs();}
+else if(data.type==='remote_attack'&&data.attack){if(data.ownerId!==myPeerId)spawnProjectilesFromAttack(data.ownerId,data.attack,false);}
+}
+function broadcastWorldState(){
+if(!isHost)return;
+const now=Date.now();Object.keys(activePlayers).forEach(id=>{if(id!==myPeerId&&now-(activePlayers[id].lastSeen||0)>10000)delete activePlayers[id];});
+const payload={type:'world_state',players:activePlayers,crystals:worldCrystals,enemies:worldEnemies,ebullets:enemyBullets,waveLevel};
+Object.values(clientConns).forEach(c=>{if(c.open)c.send(payload);});
+setGlobalStatus('connected','Szerver ('+Object.keys(activePlayers).length+'/4)');refreshAllUIs();
+}
+function startSyncLoop(){
+if(syncInterval)clearInterval(syncInterval);
+syncInterval=setInterval(()=>{if(isPlaying)activePlayers[myPeerId]=getLocalPlayerSnapshot();if(isHost)broadcastWorldState();else if(hostConn&&hostConn.open&&isPlaying)hostConn.send({type:'player_update',player:getLocalPlayerSnapshot()});},95);
+}
+/* ===== JÁTÉKÁLLAPOT ===== */
+let isPlaying=false, selectedCharId='knight', myNickname='';
+let waveLevel=1, waveBannerTimer=0, enemySpawnTimer=1.5, enemiesSpawnedInWave=0, enemiesToSpawnInWave=6;
+let enemyIdCounter=1, enemyBullets=[], bulletIdCounter=1;
+const hitBulletIds=new Set();
+let activePlayers={}, worldCrystals=[], worldEnemies=[], xpOrbs=[], projectiles=[], particles=[];
+let pendingLevelUps=0, isLevelUpModalOpen=false;
+
+const classProgress={};
+CHARACTERS.forEach(c=>{classProgress[c.id]={level:1,xp:0,nextXp:60,dmgMult:1,atkSpeedMult:1,bonusMaxHp:0,moveSpeedMult:1,projSizeMult:1,abilityCdMult:1,abilityDmgMult:1};});
+function getEvoTier(lv){if(lv>=20)return 3;if(lv>=15)return 2;if(lv>=5)return 1;return 0;}
+function getEffectiveMaxHp(){const p=classProgress[selectedCharId];return 100+p.bonusMaxHp+getEvoTier(p.level)*30;}
+
+const localPlayer={x:WORLD_WIDTH/2,y:WORLD_HEIGHT/2,vx:0,vy:0,facing:0,hp:100,maxHp:100,score:0,isDashing:false,dashTimer:0,dashCooldown:0,attackCooldown:0,invulnTimer:0,hasSpawnedOnce:false,emote:'',emoteUntil:0};
+const camera={x:WORLD_WIDTH/2,y:WORLD_HEIGHT/2};
+const keys={}, joyInput={active:false,x:0,y:0}, mouseScreen={x:0,y:0,active:false};
+
+const canvas=document.getElementById('game-canvas');
+const ctx=canvas.getContext('2d');
+const minimapCanvas=document.getElementById('minimap-canvas');
+const minimapCtx=minimapCanvas.getContext('2d');
+function resizeCanvas(){canvas.width=window.innerWidth;canvas.height=window.innerHeight;}
+window.addEventListener('resize',resizeCanvas);resizeCanvas();
+
+const UPGRADE_POOL=[
+{id:'dmg',title:'Élesebb Fegyver',icon:'⚔️',desc:'+22% Támadási sebzés',apply:s=>{s.dmgMult+=0.22;}},
+{id:'atkspd',title:'Villámgyors Kéz',icon:'⚡',desc:'+18% Támadási sebesség',apply:s=>{s.atkSpeedMult+=0.18;}},
+{id:'maxhp',title:'Titán Életerő',icon:'❤️',desc:'+35 Max HP és gyógyulás',apply:s=>{s.bonusMaxHp+=35;localPlayer.hp=getEffectiveMaxHp();}},
+{id:'spd',title:'Szélvész Léptek',icon:'👟',desc:'+14% Mozgási sebesség',apply:s=>{s.moveSpeedMult+=0.14;}},
+{id:'proj',title:'Óriás Lövedék',icon:'🔥',desc:'+25% Méret és +15% sebzés',apply:s=>{s.projSizeMult+=0.25;s.dmgMult+=0.15;}},
+{id:'abil',title:'Mesteri Képesség',icon:'✨',desc:'-20% Töltési idő +25% sebzés',apply:s=>{s.abilityCdMult*=0.8;s.abilityDmgMult+=0.25;}}
+];
+
+const WORLD_ROCKS=[{x:480,y:380,r:62,seed:1.1},{x:1180,y:320,r:74,seed:2.3},{x:1920,y:410,r:58,seed:3.7},{x:760,y:780,r:82,seed:4.2},{x:1580,y:740,r:78,seed:5.5},{x:420,y:1180,r:68,seed:6.1},{x:1160,y:1240,r:85,seed:7.4},{x:1940,y:1160,r:66,seed:8.8},{x:1200,y:790,r:52,seed:9.2},{x:1620,y:1320,r:54,seed:10.6}];
+const GRASS_DECOR=[];
+for(let i=0;i<240;i++){GRASS_DECOR.push({x:((i*733)%(WORLD_WIDTH-120))+60,y:((i*491)%(WORLD_HEIGHT-120))+60,type:i%4===0?'flower':'tuft',color:i%8===0?'#fef08a':(i%4===0?'#f472b6':'#15803d'),scale:0.8+(i%5)*0.15});}
+
+function showToast(text,type='info'){const box=document.getElementById('toast-box');const msg=document.getElementById('toast-msg');if(!box||!msg)return;msg.textContent=text;msg.className=type==='error'?'error':type==='success'?'success':'';box.classList.add('show');clearTimeout(window._toastTimer);window._toastTimer=setTimeout(()=>box.classList.remove('show'),2800);}
+function isPointInsideRock(x,y,m=20){for(const r of WORLD_ROCKS){if(Math.hypot(x-r.x,y-r.y)<r.r+m)return true;}return false;}
+function resolveRockCollisions(e,rad=24){for(const r of WORLD_ROCKS){const dx=e.x-r.x,dy=e.y-r.y,d=Math.hypot(dx,dy),md=r.r+rad;if(d<md){if(d===0)e.x+=md;else{const o=md-d;e.x+=dx/d*o;e.y+=dy/d*o;}}}}
+function createCrystal(id){const g=Math.random()<0.2;let cx=120,cy=120;for(let a=0;a<25;a++){const tx=Math.round(100+Math.random()*(WORLD_WIDTH-200));const ty=Math.round(100+Math.random()*(WORLD_HEIGHT-200));if(!isPointInsideRock(tx,ty,32)){cx=tx;cy=ty;break;}}return{id,x:cx,y:cy,value:g?25:10,color:g?'#fbbf24':'#38bdf8',radius:g?16:12};}
+function generateInitialCrystals(){const a=[];for(let i=0;i<CRYSTAL_COUNT;i++)a.push(createCrystal('c_'+i+'_'+Date.now()));return a;}
+function spawnParticles(x,y,color,count=12){for(let i=0;i<count;i++){const a=Math.random()*Math.PI*2,s=1.5+Math.random()*4.5;particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,color,radius:3+Math.random()*4,alpha:1});}}
+function spawnXpOrbs(x,y,total,count=3){const per=Math.max(5,Math.round(total/count));for(let i=0;i<count;i++){const a=Math.random()*Math.PI*2,d=10+Math.random()*24;xpOrbs.push({x:x+Math.cos(a)*d,y:y+Math.sin(a)*d,vx:Math.cos(a)*65,vy:Math.sin(a)*65,xp:per,life:25});}}
+
+function gainPlayerXp(amount){
+const p=classProgress[selectedCharId];if(!p)return;p.xp+=amount;let lv=false;
+while(p.xp>=p.nextXp){p.xp-=p.nextXp;p.level+=1;p.nextXp=Math.round(60+Math.pow(p.level,1.35)*28);pendingLevelUps+=1;lv=true;
+if(p.level===5||p.level===15||p.level===20){spawnParticles(localPlayer.x,localPlayer.y,'#e879f9',35);showToast('EVOLÚCIÓ '+getEvoTier(p.level)+'. FOKOZAT (Level '+p.level+')!','success');}}
+if(lv){localPlayer.maxHp=getEffectiveMaxHp();localPlayer.hp=Math.min(localPlayer.maxHp,localPlayer.hp+25);renderCharacterCards();if(!isLevelUpModalOpen&&isPlaying)openLevelUpModal();}
+}
+function openLevelUpModal(){
+if(pendingLevelUps<=0){isLevelUpModalOpen=false;document.getElementById('levelup-modal').classList.remove('open');return;}
+isLevelUpModalOpen=true;
+const p=classProgress[selectedCharId];const ci=CHARACTERS.find(c=>c.id===selectedCharId)||CHARACTERS[0];
+const modal=document.getElementById('levelup-modal');
+document.getElementById('levelup-title').textContent=ci.emoji+' '+ci.name+' — Level '+p.level+'!';
+const evo=document.getElementById('levelup-evo-banner');
+if(p.level===5||p.level===15||p.level===20){evo.style.display='block';evo.textContent='EVOLÚCIÓ (Lv.'+p.level+')! Új kinézet + '+ci.abilityName+' felerősítve!';}else evo.style.display='none';
+const sh=[...UPGRADE_POOL].sort(()=>Math.random()-0.5).slice(0,3);
+const cards=document.getElementById('levelup-cards');cards.innerHTML='';
+sh.forEach(u=>{const b=document.createElement('button');b.className='upgrade-card';b.innerHTML=`<span class="uc-icon">${u.icon}</span><span class="uc-title">${u.title}</span><span class="uc-desc">${u.desc}</span>`;b.addEventListener('click',()=>{u.apply(p);localPlayer.maxHp=getEffectiveMaxHp();pendingLevelUps-=1;renderCharacterCards();if(pendingLevelUps>0)openLevelUpModal();else{isLevelUpModalOpen=false;localPlayer.invulnTimer=Math.max(localPlayer.invulnTimer,1);modal.classList.remove('open');}});cards.appendChild(b);});
+modal.classList.add('open');
+}
+
+/* ===== HÁLÓZATI SEGÉDEK ===== */
+function getLocalPlayerSnapshot(){const p=classProgress[selectedCharId];return{id:myPeerId,name:myNickname,charId:selectedCharId,charLevel:p?p.level:1,evoTier:p?getEvoTier(p.level):0,x:Math.round(localPlayer.x),y:Math.round(localPlayer.y),targetX:Math.round(localPlayer.x),targetY:Math.round(localPlayer.y),facing:Number(localPlayer.facing.toFixed(3)),skin:SAVE.eq.skin,step:SAVE.eq.step,hp:Math.round(localPlayer.hp),maxHp:localPlayer.maxHp,score:localPlayer.score,isDashing:localPlayer.isDashing,emote:localPlayer.emote,emoteUntil:localPlayer.emoteUntil,lastSeen:Date.now()};}
+function registerSelfIntoWorld(){activePlayers[myPeerId]=getLocalPlayerSnapshot();if(isHost)broadcastWorldState();else if(hostConn&&hostConn.open)hostConn.send({type:'player_update',player:activePlayers[myPeerId]});refreshAllUIs();}
+function enterGlobalArena(){
+const ni=document.getElementById('nickname-input');myNickname=(ni?ni.value.trim():'')||('Hős_'+Math.floor(100+Math.random()*899));
+const other=Object.values(activePlayers).filter(p=>p.id!==myPeerId);
+if(other.length>=MAX_PLAYERS){showToast('A világ megtelt (4/4)!','error');return;}
+const ci=CHARACTERS.find(c=>c.id===selectedCharId)||CHARACTERS[0];const p=classProgress[selectedCharId];
+if(!localPlayer.hasSpawnedOnce){localPlayer.x=Math.round(350+Math.random()*(WORLD_WIDTH-700));localPlayer.y=Math.round(350+Math.random()*(WORLD_HEIGHT-700));resolveRockCollisions(localPlayer,34);localPlayer.hasSpawnedOnce=true;}
+localPlayer.vx=0;localPlayer.vy=0;localPlayer.maxHp=getEffectiveMaxHp();localPlayer.hp=localPlayer.maxHp;localPlayer.isDashing=false;localPlayer.dashCooldown=0;localPlayer.attackCooldown=0;localPlayer.invulnTimer=1.2;camera.x=localPlayer.x;camera.y=localPlayer.y;
+const ah=document.getElementById('ability-hud-label');const mt=document.getElementById('mobile-ability-text');
+if(ah)ah.textContent='✨ '+ci.abilityName;if(mt)mt.textContent=ci.name;
+isPlaying=true;document.getElementById('start-overlay').classList.add('hidden');document.getElementById('active-hud').classList.remove('hidden');document.getElementById('leave-to-menu-btn').style.display='';
+registerSelfIntoWorld();showToast(ci.emoji+' '+ci.name+' (Lv.'+p.level+') harcra kész!','success');
+if(pendingLevelUps>0&&!isLevelUpModalOpen)openLevelUpModal();
+}
+function leaveToMenu(){isPlaying=false;delete activePlayers[myPeerId];if(isHost)broadcastWorldState();else if(hostConn&&hostConn.open)hostConn.send({type:'player_leave'});document.getElementById('active-hud').classList.add('hidden');document.getElementById('leave-to-menu-btn').style.display='none';document.getElementById('start-overlay').classList.remove('hidden');refreshAllUIs();}
+window.addEventListener('beforeunload',()=>{try{if(!isHost&&hostConn&&hostConn.open)hostConn.send({type:'player_leave'});}catch(e){}try{if(ws)ws.close();}catch(e){}});
+
+function renderCharacterCards(){
+const grid=document.getElementById('character-grid');if(!grid)return;
+const cm={};Object.values(activePlayers).forEach(p=>{cm[p.charId]=(cm[p.charId]||0)+1;});
+grid.innerHTML='';
+CHARACTERS.forEach(c=>{
+const sel=selectedCharId===c.id;const ac=cm[c.id]||0;const p=classProgress[c.id];const ev=getEvoTier(p.level);const xp=Math.min(100,Math.round(p.xp/p.nextXp*100));
+const card=document.createElement('button');card.type='button';card.className='char-card'+(sel?' selected':'');
+card.innerHTML=`<div style="display:flex;justify-content:space-between;width:100%;font-size:10px;font-weight:800;"><span style="color:#b45309;">Lv.${p.level}</span>${ev>0?`<span style="color:#a855f7;">EVO ${ev}</span>`:''}</div><span class="cc-emoji">${c.emoji}</span><span class="cc-name">${c.name}</span><span class="cc-sub">${c.desc}</span><div style="width:100%;height:5px;background:#e2d4b4;border:1px solid var(--line);border-radius:99px;overflow:hidden;margin-top:3px;"><div style="height:100%;width:${xp}%;background:#1d4ed8;"></div></div>${ac>0?`<span style="font-size:9px;color:#15803d;font-weight:800;">${ac} online</span>`:''}`;
+const unlocked=SAVE.own.char.includes(c.id);
+if(!unlocked){card.classList.add('locked');card.insertAdjacentHTML('afterbegin',`<div class="cc-lock">🔒<span>💎 ${(c.price||0).toLocaleString('hu-HU')}</span></div>`);}
+card.addEventListener('click',()=>{if(!unlocked){openShop('char');return;}selectedCharId=c.id;renderCharacterCards();});
+grid.appendChild(card);
+});
+}
+
+function refreshAllUIs(){
+const ps=Object.values(activePlayers);const pill=document.getElementById('lobby-online-pill');if(pill)pill.textContent=ps.length+' / '+MAX_PLAYERS+' online';
+renderCharacterCards();
+const list=document.getElementById('leaderboard-list');
+if(list){const s=[...ps].sort((a,b)=>(b.score||0)-(a.score||0));list.innerHTML='';s.forEach((p,i)=>{const ci=CHARACTERS.find(c=>c.id===p.charId)||CHARACTERS[0];const me=p.id===myPeerId;const lv=me?(classProgress[p.charId]?.level||1):(p.charLevel||1);const row=document.createElement('div');row.className='lb-row'+(me?' me':'');row.innerHTML=`<span>${i+1}. ${ci.emoji} [Lv.${lv}] ${p.name}</span><span>${p.score||0}</span>`;list.appendChild(row);});}
+const wt=document.getElementById('wave-level-text');const et=document.getElementById('wave-enemies-text');
+if(wt)wt.textContent='🌊 Hullám '+waveLevel+' / '+MAX_WAVE;if(et)et.textContent='👾 '+worldEnemies.length+' ellenség';
+}
+</script>
+</body>
+</html>
