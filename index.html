@@ -2,164 +2,995 @@
 <html lang="hu">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Kristályvadászok.io</title>
-
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
 
 <style>
 :root {
-  --bg: #0b1220;
-  --panel: #1e293b;
-  --panel-light: #334155;
-  --purple: #7c3aed;
-  --blue: #2563eb;
-  --green: #16a34a;
-  --gold: #fbbf24;
-  --white: #f8fafc;
+  --paper:#111827;
+  --paper-2:#1e293b;
+  --paper-3:#334155;
+  --ink:#f8fafc;
+  --ink-soft:#cbd5e1;
+  --line:#0b1220;
+  --accent:#7c3aed;
+  --accent-2:#16a34a;
+  --accent-3:#38bdf8;
+  --gold:#fbbf24;
+  --danger:#b91c1c;
+  --radius:14px;
+  --shadow:0 7px 0 rgba(2,6,23,.55);
+  --shadow-sm:0 4px 0 rgba(2,6,23,.5);
+  --font-hand:'Fredoka','Segoe UI',sans-serif;
+  --font-body:'Inter',system-ui,sans-serif;
 }
 
 * {
-  box-sizing: border-box;
+  box-sizing:border-box;
+  user-select:none;
+  -webkit-user-select:none;
+  touch-action:none;
 }
 
-body {
-  margin: 0;
-  background: var(--bg);
-  color: var(--white);
-  font-family: 'Inter', sans-serif;
+html,body {
+  margin:0;
+  padding:0;
+  width:100%;
+  height:100%;
+  overflow:hidden;
+  background:#0b1220;
+  color:var(--ink);
+  font-family:var(--font-body);
 }
 
-button {
-  cursor: pointer;
-  font-family: 'Fredoka', sans-serif;
+h1,h2,h3,.game-font {
+  font-family:var(--font-hand);
 }
 
 #game-canvas {
-  width: 100vw;
-  height: 100vh;
-  display: block;
+  display:block;
+  width:100vw;
+  height:100vh;
+  cursor:crosshair;
+}
+
+.btn {
+  font-family:var(--font-hand);
+  font-weight:600;
+  font-size:15px;
+  color:#fff;
+  background:linear-gradient(180deg,#475569,#334155);
+  border:2px solid #64748b;
+  border-radius:12px;
+  box-shadow:0 4px 0 #0b1220;
+  padding:9px 16px;
+  cursor:pointer;
+}
+
+.btn:hover {
+  filter:brightness(1.15);
+}
+
+.btn--primary {
+  background:linear-gradient(180deg,#a78bfa,#7c3aed);
+  border-color:#c4b5fd;
+}
+
+.btn--go {
+  background:linear-gradient(180deg,#4ade80,#16a34a);
+  border-color:#86efac;
+}
+
+.btn--ghost {
+  background:transparent;
+  box-shadow:none;
+}
+
+.btn--sm {
+  font-size:12px;
+  padding:5px 10px;
+}
+
+.btn--icon {
+  width:38px;
+  height:38px;
+  padding:0;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  font-size:18px;
+}
+
+.field {
+  width:100%;
+  font-family:var(--font-body);
+  font-weight:600;
+  font-size:15px;
+  color:#fff;
+  background:#0f172a;
+  border:2px solid #475569;
+  border-radius:var(--radius);
+  padding:10px 12px;
+  outline:none;
+}
+
+.field:focus {
+  background:#111c32;
+}
+
+.chip {
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  font-size:12px;
+  font-weight:700;
+  padding:4px 10px;
+  border-radius:999px;
+  border:2px solid #64748b;
+  background:#334155;
+  color:#f8fafc;
+}
+
+#toast-box {
+  position:fixed;
+  top:16px;
+  left:50%;
+  transform:translate(-50%,-14px);
+  z-index:90;
+  pointer-events:none;
+  opacity:0;
+  transition:opacity .2s,transform .2s;
+}
+
+#toast-box.show {
+  opacity:1;
+  transform:translate(-50%,0);
+}
+
+#toast-msg {
+  font-family:var(--font-hand);
+  font-weight:600;
+  font-size:14px;
+  background:rgba(15,23,42,.94);
+  color:#f8fafc;
+  border:1px solid #64748b;
+  border-radius:var(--radius);
+  padding:9px 16px;
+}
+
+#top-status {
+  position:fixed;
+  top:12px;
+  left:12px;
+  z-index:45;
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+
+#global-status-pill {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  font-size:12px;
+  font-weight:700;
+  padding:6px 12px;
+  border-radius:999px;
+  background:rgba(15,23,42,.94);
+  color:#fff;
+  border:1px solid #64748b;
+}
+
+#status-dot {
+  width:9px;
+  height:9px;
+  border-radius:50%;
+  background:#b45309;
+  border:2px solid var(--line);
+}
+
+#status-dot.ok {
+  background:#16a34a;
+}
+
+#status-dot.err {
+  background:#dc2626;
+}
+
+#gem-pill {
+  position:fixed;
+  top:12px;
+  left:50%;
+  transform:translateX(-50%);
+  z-index:40;
+  font-family:var(--font-hand);
+  font-weight:700;
+  font-size:15px;
+  padding:6px 16px;
+  border-radius:999px;
+  background:linear-gradient(180deg,#fde68a,#f59e0b);
+  border:2px solid #fff;
+  color:#422006;
+  box-shadow:0 4px 0 #78350f;
+  cursor:pointer;
+}
+
+.overlay {
+  position:fixed;
+  inset:0;
+  z-index:30;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:16px;
+  overflow-y:auto;
+  background:rgba(2,6,23,.78);
+  backdrop-filter:blur(5px);
+}
+
+.overlay.hidden {
+  display:none;
+}
+
+.card-modal {
+  width:100%;
+  max-width:520px;
+  background:linear-gradient(160deg,#1e293b,#0f172a);
+  border:2px solid #64748b;
+  border-radius:22px;
+  box-shadow:0 10px 0 #020617,0 24px 60px rgba(0,0,0,.4);
+  padding:22px;
+}
+
+.char-grid {
+  display:grid;
+  grid-template-columns:repeat(2,1fr);
+  gap:10px;
+}
+
+.char-card {
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:4px;
+  padding:10px 8px;
+  background:linear-gradient(160deg,#334155,#1e293b);
+  border:2px solid #64748b;
+  border-radius:16px;
+  box-shadow:0 5px 0 #0b1220;
+  cursor:pointer;
+  text-align:center;
+  color:#fff;
+  min-height:130px;
+}
+
+.char-card:hover {
+  background:linear-gradient(160deg,#475569,#334155);
+}
+
+.char-card.selected {
+  background:linear-gradient(160deg,#5b21b6,#312e81);
+  border-color:#c4b5fd;
+  box-shadow:0 5px 0 #1e1b4b;
+}
+
+.char-card.locked {
+  opacity:.6;
+}
+
+.char-card .cc-emoji {
+  font-size:26px;
+  line-height:1;
+}
+
+.char-card .cc-name {
+  font-family:var(--font-hand);
+  font-weight:600;
+  font-size:13px;
+}
+
+.char-card .cc-sub {
+  font-size:10px;
+  color:#cbd5e1;
+  font-weight:600;
+}
+
+.char-card .cc-lock {
+  position:absolute;
+  inset:0;
+  border-radius:8px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  background:rgba(31,41,55,.55);
+  color:#fff;
+  font-weight:700;
+  font-size:12px;
+}
+
+#shop-modal {
+  position:fixed;
+  inset:0;
+  z-index:70;
+  display:none;
+  align-items:center;
+  justify-content:center;
+  padding:14px;
+  background:rgba(2,6,23,.82);
+  backdrop-filter:blur(8px);
+}
+
+#shop-modal.open {
+  display:flex;
 }
 
 .shop-window {
-  max-width: 900px;
-  max-height: 92vh;
-  margin: auto;
-  background: linear-gradient(145deg, #1e293b, #0f172a);
-  border: 2px solid #64748b;
-  border-radius: 22px;
-  box-shadow: 0 12px 0 #020617;
-  overflow: hidden;
+  width:100%;
+  max-width:900px;
+  max-height:92vh;
+  display:flex;
+  flex-direction:column;
+  background:linear-gradient(145deg,#1e293b,#0f172a);
+  border:2px solid #64748b;
+  border-radius:22px;
+  box-shadow:0 12px 0 #020617,0 28px 80px rgba(0,0,0,.55);
+  overflow:hidden;
 }
 
 .shop-head {
-  padding: 18px 22px;
-  background: linear-gradient(90deg, #6d28d9, #2563eb);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:18px 22px;
+  background:linear-gradient(90deg,#6d28d9,#2563eb);
+  border-bottom:2px solid #93c5fd;
 }
 
 .shop-title {
-  font-size: 25px;
-  font-weight: 700;
+  font-family:var(--font-hand);
+  font-weight:700;
+  font-size:25px;
+  color:#fff;
+  text-shadow:0 2px 3px #312e81;
+}
+
+.shop-tabs {
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  padding:14px 18px 8px;
+}
+
+.shop-tab {
+  font-family:var(--font-hand);
+  font-weight:600;
+  font-size:13px;
+  padding:8px 15px;
+  border-radius:999px;
+  cursor:pointer;
+  border:2px solid #64748b;
+  background:#334155;
+  color:#e2e8f0;
+}
+
+.shop-tab.active {
+  background:linear-gradient(180deg,#a78bfa,#7c3aed);
+  border-color:#ddd6fe;
+  color:#fff;
 }
 
 .shop-body {
-  padding: 16px;
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 14px;
-  background: #0f172a;
+  overflow-y:auto;
+  padding:16px 18px 22px;
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:14px;
+  background:#0f172a;
 }
 
 .shop-item {
-  min-height: 164px;
-  padding: 15px;
-  background: linear-gradient(155deg, #334155, #1e293b);
-  border: 2px solid #475569;
-  border-radius: 17px;
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: space-between;
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:5px;
+  min-height:164px;
+  justify-content:space-between;
+  padding:15px 12px;
+  text-align:center;
+  background:linear-gradient(155deg,#334155,#1e293b);
+  border:2px solid #475569;
+  border-radius:17px;
+  box-shadow:0 5px 0 #020617;
+  color:#fff;
+  transition:transform .14s,border-color .14s,filter .14s;
 }
 
 .shop-item:hover {
-  transform: translateY(-3px);
-  border-color: #a78bfa;
+  transform:translateY(-3px);
+  border-color:#a78bfa;
+  filter:brightness(1.12);
 }
 
-.shop-icon {
-  font-size: 36px;
-  width: 66px;
-  height: 66px;
-  display: grid;
-  place-items: center;
-  background: #475569;
-  border-radius: 18px;
+.shop-item .si-icon {
+  display:grid;
+  place-items:center;
+  width:66px;
+  height:66px;
+  border-radius:18px;
+  background:linear-gradient(145deg,#475569,#1e293b);
+  border:2px solid #64748b;
+  font-size:36px;
+  box-shadow:inset 0 2px 8px rgba(255,255,255,.08);
 }
 
-.shop-button {
-  width: 100%;
-  padding: 10px;
-  color: white;
-  background: linear-gradient(180deg, #a78bfa, #7c3aed);
-  border: 2px solid #c4b5fd;
-  border-radius: 10px;
+.shop-item .si-name {
+  font-family:var(--font-hand);
+  font-weight:700;
+  font-size:15px;
+  color:#f8fafc;
 }
 
-@media(max-width:600px) {
+.shop-item .si-desc {
+  font-size:10px;
+  line-height:1.35;
+  color:#cbd5e1;
+  min-height:26px;
+}
+
+.shop-item .si-actions {
+  width:100%;
+  margin-top:8px;
+}
+
+.shop-item .si-actions .btn {
+  width:100%;
+  padding:8px 10px;
+}
+
+.shop-item .si-badge {
+  position:absolute;
+  top:8px;
+  right:8px;
+  font-size:10px;
+  font-weight:800;
+  color:#fff;
+  background:#ec4899;
+  border:1px solid #fbcfe8;
+  border-radius:999px;
+  padding:3px 8px;
+}
+
+.deal-timer {
+  grid-column:1/-1;
+  text-align:center;
+  font-weight:700;
+  font-size:13px;
+  color:#fde68a;
+  background:#422006;
+  border:1px solid #a16207;
+  border-radius:10px;
+  padding:10px;
+}
+
+#levelup-modal {
+  position:fixed;
+  inset:0;
+  z-index:60;
+  display:none;
+  align-items:center;
+  justify-content:center;
+  padding:14px;
+  background:rgba(31,41,55,.55);
+}
+
+#levelup-modal.open {
+  display:flex;
+}
+
+.levelup-window {
+  width:100%;
+  max-width:640px;
+  background:var(--paper-2);
+  border:2px solid #64748b;
+  border-radius:14px;
+  box-shadow:6px 6px 0 var(--line);
+  padding:20px;
+  text-align:center;
+}
+
+.levelup-cards {
+  display:grid;
+  grid-template-columns:1fr;
+  gap:10px;
+  margin-top:14px;
+}
+
+.upgrade-card {
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:5px;
+  padding:14px 10px;
+  cursor:pointer;
+  text-align:center;
+  background:#fbf6ea;
+  border:2px solid var(--line);
+  border-radius:10px;
+}
+
+#active-hud {
+  position:fixed;
+  inset:0;
+  z-index:10;
+  pointer-events:none;
+}
+
+#active-hud.hidden {
+  display:none;
+}
+
+.hud-panel {
+  background:rgba(15,23,42,.94);
+  color:#f8fafc;
+  border:1px solid #64748b;
+  box-shadow:0 4px 0 rgba(2,6,23,.5);
+  border-radius:10px;
+}
+
+#hud-top {
+  position:fixed;
+  top:12px;
+  left:50%;
+  transform:translateX(-50%);
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+  padding:9px 14px;
+  min-width:250px;
+}
+
+.hud-row {
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+
+.hud-label {
+  font-size:10px;
+  font-weight:800;
+  width:42px;
+}
+
+.hud-track {
+  flex:1;
+  height:9px;
+  background:#e2d4b4;
+  border:1.5px solid var(--line);
+  border-radius:999px;
+  overflow:hidden;
+}
+
+.hud-fill {
+  height:100%;
+  width:100%;
+  transition:width .12s linear;
+}
+
+#player-hp-bar {
+  background:#16a34a;
+}
+
+#player-xp-bar {
+  background:#1d4ed8;
+  width:0;
+}
+
+.hud-wave {
+  font-family:var(--font-hand);
+  font-weight:700;
+  font-size:13px;
+  display:flex;
+  gap:8px;
+  align-items:center;
+  justify-content:center;
+}
+
+#leaderboard {
+  position:fixed;
+  top:12px;
+  right:12px;
+  min-width:180px;
+  padding:10px 12px;
+  pointer-events:auto;
+}
+
+.lb-title {
+  font-family:var(--font-hand);
+  font-weight:700;
+  font-size:12px;
+  text-transform:uppercase;
+  margin-bottom:6px;
+  display:flex;
+  justify-content:space-between;
+}
+
+.lb-row {
+  display:flex;
+  justify-content:space-between;
+  gap:8px;
+  font-size:12px;
+  padding:2px 0;
+}
+
+.lb-row.me {
+  font-weight:800;
+  color:var(--accent-3);
+}
+
+#minimap-wrap {
+  position:fixed;
+  bottom:14px;
+  left:14px;
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  pointer-events:auto;
+}
+
+#minimap-canvas {
+  border:2px solid var(--line);
+  border-radius:10px;
+  background:var(--paper-2);
+  box-shadow:var(--shadow-sm);
+}
+
+#emote-bar {
+  display:flex;
+  gap:4px;
+  padding:5px;
+}
+
+.emote-btn {
+  width:32px;
+  height:32px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  font-size:15px;
+  cursor:pointer;
+  border:2px solid var(--line);
+  border-radius:8px;
+  background:#fbf6ea;
+}
+
+#cooldown-panel {
+  position:fixed;
+  bottom:14px;
+  right:14px;
+  display:flex;
+  flex-direction:column;
+  gap:7px;
+  padding:10px 12px;
+  min-width:210px;
+}
+
+.cd-row {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  font-size:11px;
+  font-weight:700;
+}
+
+.cd-track {
+  flex:1;
+  height:8px;
+  background:#e2d4b4;
+  border:1.5px solid var(--line);
+  border-radius:999px;
+  overflow:hidden;
+}
+
+.cd-fill {
+  height:100%;
+  width:100%;
+}
+
+#attack-cooldown-bar {
+  background:#c2410c;
+}
+
+#dash-cooldown-bar {
+  background:#1d4ed8;
+}
+
+#mobile-controls {
+  display:none;
+  position:fixed;
+  inset:0;
+  pointer-events:none;
+}
+
+#joystick-zone {
+  position:absolute;
+  bottom:25px;
+  left:25px;
+  width:115px;
+  height:115px;
+  border-radius:50%;
+  background:rgba(255,255,255,.15);
+  border:2px solid rgba(255,255,255,.4);
+  pointer-events:auto;
+}
+
+#joystick-knob {
+  position:absolute;
+  width:46px;
+  height:46px;
+  border-radius:50%;
+  background:var(--paper-3);
+  border:2px solid var(--line);
+  top:34px;
+  left:34px;
+  pointer-events:none;
+}
+
+.mob-btn {
+  width:62px;
+  height:62px;
+  border-radius:50%;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  font-family:var(--font-hand);
+  font-weight:700;
+  font-size:10px;
+  gap:1px;
+  background:var(--paper-2);
+  border:2px solid var(--line);
+  box-shadow:var(--shadow-sm);
+  color:var(--ink);
+  pointer-events:auto;
+  cursor:pointer;
+}
+
+.mob-btn .mb-icon {
+  font-size:20px;
+  line-height:1;
+}
+
+#name-modal {
+  position:fixed;
+  inset:0;
+  z-index:80;
+  display:none;
+  align-items:center;
+  justify-content:center;
+  padding:16px;
+  background:rgba(31,41,55,.55);
+}
+
+#name-modal.open {
+  display:flex;
+}
+
+@media(min-width:560px) {
+  .char-grid {
+    grid-template-columns:repeat(4,1fr);
+  }
+  .levelup-cards {
+    grid-template-columns:repeat(3,1fr);
+  }
   .shop-body {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns:repeat(3,minmax(0,1fr));
+  }
+}
+
+@media(min-width:820px) {
+  .shop-body {
+    grid-template-columns:repeat(4,minmax(0,1fr));
+  }
+}
+
+@media(max-width:640px) {
+  .shop-window {
+    max-height:94vh;
+  }
+  .shop-head {
+    padding:13px 14px;
+  }
+  .shop-title {
+    font-size:20px;
+  }
+  .shop-body {
+    padding:12px;
+    gap:10px;
+  }
+  .shop-item {
+    min-height:150px;
+    padding:11px 8px;
+  }
+  .shop-item .si-icon {
+    width:56px;
+    height:56px;
+    font-size:30px;
   }
 }
 </style>
 </head>
 
 <body>
-
 <canvas id="game-canvas"></canvas>
 
-<div class="shop-window">
-  <div class="shop-head">
-    <span class="shop-title">🛒 Kristályvadászok Bolt</span>
-    <span>💎 0</span>
+<div id="top-status">
+  <div id="global-status-pill">
+    <span id="status-dot"></span>
+    <span id="status-text">Kapcsolódás...</span>
   </div>
+  <button id="leave-to-menu-btn" class="btn btn--sm" style="display:none;">Menü</button>
+</div>
 
-  <div class="shop-body">
+<div id="toast-box">
+  <div id="toast-msg"></div>
+</div>
 
-    <div class="shop-item">
-      <div class="shop-icon">⚔️</div>
-      <h3>Kristálykard</h3>
-      <p>Erősebb támadás</p>
-      <button class="shop-button">Vásárlás · 100 💎</button>
+<div id="gem-pill">💎 0</div>
+
+<div id="name-modal">
+  <div class="card-modal" style="max-width:380px;text-align:center;">
+    <div style="font-size:44px;">⚔️</div>
+    <h2 style="margin:6px 0 2px;font-size:22px;">Hozd létre a hősöd</h2>
+    <p style="margin:0 0 14px;font-size:13px;color:var(--ink-soft);">Ez a neved lesz a világban.</p>
+    <input id="name-input" class="field" maxlength="16" placeholder="Hős neve..." style="text-align:center;">
+    <div style="display:flex;gap:8px;margin-top:12px;">
+      <button id="name-dice" class="btn" style="font-size:20px;">🎲</button>
+      <button id="name-ok" class="btn btn--go" style="flex:1;">Kész, mehetünk!</button>
     </div>
-
-    <div class="shop-item">
-      <div class="shop-icon">🛡️</div>
-      <h3>Ősi pajzs</h3>
-      <p>Extra védelem</p>
-      <button class="shop-button">Vásárlás · 150 💎</button>
-    </div>
-
-    <div class="shop-item">
-      <div class="shop-icon">💨</div>
-      <h3>Villámcsizma</h3>
-      <p>Gyorsabb mozgás</p>
-      <button class="shop-button">Vásárlás · 200 💎</button>
-    </div>
-
-    <div class="shop-item">
-      <div class="shop-icon">🔥</div>
-      <h3>Tűzkristály</h3>
-      <p>Extra sebzés</p>
-      <button class="shop-button">Vásárlás · 250 💎</button>
-    </div>
-
   </div>
 </div>
 
+<div id="start-overlay" class="overlay">
+  <div class="card-modal">
+    <div style="text-align:center;margin-bottom:14px;">
+      <div class="chip" style="background:#334155;border-color:#16a34a;">
+        🌿 Közös aréna · 16 játékos · Végtelen hullámok
+      </div>
+      <h1 style="margin:8px 0 4px;font-size:32px;">Kristályvadászok.io</h1>
+      <p style="margin:0;font-size:13px;color:var(--ink-soft);">
+        Egyetlen közös világ. Gyűjts XP-t, lépj szintet, fejlődj!
+      </p>
+    </div>
+
+    <label style="display:block;font-size:11px;font-weight:800;text-transform:uppercase;color:var(--ink-soft);margin-bottom:5px;">
+      Hős neve
+    </label>
+
+    <input id="nickname-input" class="field" maxlength="16" placeholder="Írd be a neved..." style="margin-bottom:14px;">
+
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+      <span style="font-size:11px;font-weight:800;text-transform:uppercase;color:var(--ink-soft);">
+        Válassz kasztot
+      </span>
+      <span id="lobby-online-pill" class="chip">0 / 16 online</span>
+    </div>
+
+    <div id="character-grid" class="char-grid" style="margin-bottom:14px;"></div>
+
+    <button id="shop-btn" class="btn" style="width:100%;margin-bottom:8px;background:linear-gradient(180deg,#a78bfa,#7c3aed);">
+      🛒 Bolt · óránként új ajánlatok · kódok
+    </button>
+
+    <button id="play-btn" class="btn btn--go" disabled style="width:100%;font-size:19px;padding:12px;">
+      ⚔️ Belépés a világba
+    </button>
+
+    <div style="margin-top:14px;padding-top:10px;border-top:2px solid #475569;display:flex;flex-wrap:wrap;justify-content:center;gap:10px;font-size:11px;color:var(--ink-soft);">
+      <span><b>WASD:</b> Mozgás</span>
+      <span><b>Egér:</b> Célzás</span>
+      <span><b>Klikk / E:</b> Támadás</span>
+      <span><b>Szóköz:</b> Képesség</span>
+      <span><b>1–4:</b> Emote</span>
+    </div>
+  </div>
+</div>
+
+<div id="levelup-modal">
+  <div class="levelup-window">
+    <div class="chip">✨ Új XP szint elérve!</div>
+    <h2 id="levelup-title">Szintlépés! Válassz erősítést:</h2>
+    <p id="levelup-evo-banner" style="display:none;"></p>
+    <div id="levelup-cards" class="levelup-cards"></div>
+  </div>
+</div>
+
+<div id="shop-modal">
+  <div class="shop-window">
+    <div class="shop-head">
+      <span class="shop-title">🛒 Bolt</span>
+      <span id="shop-gems" style="font-weight:800;">💎 0</span>
+      <button id="shop-close" class="btn btn--icon btn--ghost">✕</button>
+    </div>
+    <div id="shop-tabs" class="shop-tabs"></div>
+    <div id="shop-body" class="shop-body"></div>
+  </div>
+</div>
+
+<div id="active-hud" class="hidden">
+  <div id="hud-top" class="hud-panel">
+    <div class="hud-wave">
+      <span id="wave-level-text">🌊 Hullám 1 / ∞</span>
+      <span>·</span>
+      <span id="wave-enemies-text">👾 0 ellenség</span>
+    </div>
+
+    <div class="hud-row">
+      <span class="hud-label" style="color:#16a34a;">❤️ HP</span>
+      <div class="hud-track">
+        <div id="player-hp-bar" class="hud-fill"></div>
+      </div>
+    </div>
+
+    <div class="hud-row">
+      <span id="player-xp-label" class="hud-label" style="color:#38bdf8;">⭐ Lv.1</span>
+      <div class="hud-track">
+        <div id="player-xp-bar" class="hud-fill"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="leaderboard" class="hud-panel">
+    <div class="lb-title">
+      <span>🏆 Ranglista</span>
+      <span style="font-size:10px;opacity:.6;">Pont</span>
+    </div>
+    <div id="leaderboard-list"></div>
+  </div>
+
+  <div id="minimap-wrap">
+    <canvas id="minimap-canvas" width="160" height="106"></canvas>
+    <div id="emote-bar" class="hud-panel"></div>
+  </div>
+
+  <div id="cooldown-panel" class="hud-panel">
+    <div class="cd-row">
+      <span style="color:#c2410c;width:78px;">⚔️ Támadás</span>
+      <div class="cd-track">
+        <div id="attack-cooldown-bar" class="cd-fill"></div>
+      </div>
+    </div>
+
+    <div class="cd-row">
+      <span id="ability-hud-label" style="color:#38bdf8;width:78px;">✨ Képesség</span>
+      <div class="cd-track">
+        <div id="dash-cooldown-bar" class="cd-fill"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="mobile-controls">
+    <div id="joystick-zone">
+      <div id="joystick-knob"></div>
+    </div>
+
+    <div style="display:flex;gap:10px;">
+      <button id="mobile-attack-btn" class="mob-btn">
+        <span class="mb-icon">⚔️</span>
+        Támad
+      </button>
+
+      <button id="mobile-dash-btn" class="mob-btn">
+        <span class="mb-icon">✨</span>
+        <span id="mobile-ability-text">Képesség</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<script src="./game.js"></script>
 </body>
 </html>
