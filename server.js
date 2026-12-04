@@ -1,7 +1,7 @@
-// Kristályvadászok.io – WebSocket relé szerver (max 4 játékos, automatikus host-átadás)
+// Kristályvadászok.io – WebSocket relé szerver (max 16 játékos, automatikus host-átadás)
 const http = require('http'), fs = require('fs'), path = require('path');
 const { WebSocketServer } = require('ws');
-const PORT = process.env.PORT || 3000, MAX = 4;
+const PORT = process.env.PORT || 3000, MAX = 16;
 
 const server = http.createServer((req, res) => {
   if (req.url === '/health') { res.end('ok'); return; }
@@ -16,7 +16,7 @@ const server = http.createServer((req, res) => {
   res.end(fs.readFileSync(path.join(__dirname, 'index.html')));
 });
 
-const wss = new WebSocketServer({ server, maxPayload: 256 * 1024 });
+const wss = new WebSocketServer({ server, maxPayload: 1024 * 1024 });
 const clients = new Map();            
 let hostId = null, nextId = 1;
 const send = (ws, o) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); };
